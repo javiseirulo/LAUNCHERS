@@ -26,74 +26,37 @@ R_earth = 6378000; %m
 % v_losses = 0; %m/s
 % DeltaV_vec = v_orbit_vec + v_losses;
 
-N_stages = 1;
-
-
-Mp = 285950;
-Ms = 24865;
-
-epsilon_vec = Ms/(Mp + Ms);
-Isp_vec = 400;
-c_vec = Isp_vec*g;
-h_vec = 350; %km
-h_vec = h_vec*1000; %m
-r_orbit_vec = R_earth + h_vec;
-v_orbit_vec = sqrt(mu_earth./r_orbit_vec);
-
-DeltaV_vec = 9700;
-
+N_stages = 2;
+epsilon_vec = [0.1,0.13];
 Mu = 1500; %kg (payload)
+DeltaV_tot = 9700;
+Isp_vec = [400, 430];
+c_vec = g.*Isp_vec;
+
+
+[M0_vec, DeltaV_vec, Mp_vec ,Ms_vec] = CalculateDesignProblem(Isp_vec, epsilon_vec, Mu, N_stages, DeltaV_tot);
 
 
 
-% Design problem: minimize M0
 
-min_reached = false;
+
+
+
+
+
+
+
+
+
 
 % parametric analysis
-for c = c_vec
-    for epsilon = epsilon_vec
-        for DeltaV = DeltaV_vec
-           
-            % optimization
-
-
-            p_guess = 1./  (c.*   (epsilon.*    exp(DeltaV  ./(N_stages*c))  -1  )    );
-
-            sumatory_k = @(p) sum(c_vec .*log( (1+ p.*c)./(p.*c.*epsilon) ));
-            fun = @(p) sumatory_k(p) - DeltaV;
-            p_opt = fzero(fun, p_guess);
-
-            % calculate parameters over all stages
-            for k = 1:N_stages % CORREGIR, CAMBIAR TODO POR VECTORES EN FUNCION DE k
- 
-                % mass ratio for stage
-                Lambda = (1+ p_opt.*c)./(p_opt.*c.*epsilon);
-    
-                % checkk that it is really a minimum
-    
-                d2f_dLambda = - (1 + p_opt.*c)./(Lambda^2) + (   (epsilon)./(1 - epsilon.*Lambda)   )^2;
-                if d2f_dLambda > 0 
-                    min_reached = true;
-                    fprintf('Minimum obtained')
-                else
-                    fprintf('Minimum not obtained with the current configuration')
-                end
-    
-                lambda = ( 1 - Lambda*epsilon)./(  (1-epsilon).*Lambda   );
-
-                lambda_tot = prod(lambda,1);
-
-
-            end
-
-            % compute GMLO
-            M0_Mu= 1/lambda_tot;
-            
-            M0 = M0_Mu * Mu;
-        end
-
-    end
-end
+% for c = c_vec
+%     for epsilon = epsilon_vec
+%         for DeltaV = DeltaV_vec
+% 
+% 
+% 
+%     end
+% end
 
 
