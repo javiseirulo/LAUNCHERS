@@ -1,68 +1,73 @@
-function [M0_vec, DeltaV_vec, Mp_vec ,Ms_vec] = CalculateDesignProblem(Isp_vec, epsilon_vec, Mu, N_stages, DeltaV_tot)
-    % Design problem: minimize M0
-    g = 9.80665;
-    c_vec = g*Isp_vec;
-    % optimization
-    c_identical = mean(c_vec);
-    epsilon_identical = mean(epsilon_vec);
-    
-    p_guess = 1./(c_identical.*(epsilon_identical.*exp(DeltaV_tot./(N_stages*c_identical)) - 1)); %assume identical stages for the initial guess
-    
-    fraction = @(p) (1 + p.*c_vec) ./ (p.*c_vec.*epsilon_vec);
-    fun = @(p) sum(c_vec .* log(fraction(p))) - DeltaV_tot;
-    
-    p_opt = fzero(fun, p_guess);
-    
-    % calculate parameters over all stages
-    for k = 1:N_stages
-    
-        fprintf('Calculating stage: %0.2f \n', k)
-    
-        % mass ratio for stage
-        Lambda_vec(k) = (1+ p_opt.*c_vec(k))./(p_opt.*c_vec(k).*epsilon_vec(k));
-    
-        % checkk that it is really a minimum
-    
-        d2f_dLambda = - (1 + p_opt.*c_vec(k))./(Lambda_vec(k)^2) + (   (epsilon_vec(k))./(1 - epsilon_vec(k).*Lambda_vec(k))   )^2;
-        if d2f_dLambda > 0 
-            fprintf('Minimum obtained \n')
-        else
-            fprintf('Minimum not obtained with the current configuration \n')
-        end
-    
-        lambda_vec(k) = ( 1 - Lambda_vec(k)*epsilon_vec(k))./(  (1-epsilon_vec(k)).*Lambda_vec(k)   );
-    
-        fprintf('Lambda: %0.2f \n', Lambda_vec(k))
-        fprintf('lambda: %0.2f \n', lambda_vec(k))
-    
-    end
-    
-    
-    for k = 1:N_stages
-        lambda_tot(k)= prod(lambda_vec(k:end));
-    end 
-    
-    
-    M0_Mu= 1./lambda_tot;
-    
-    M_useful(N_stages) = Mu;
-    for k = N_stages:-1:2
-        M0_vec(k) = M0_Mu(k)* Mu;
-        M_useful(k-1) = M0_vec(k);
-    
-        if ~ (M0_vec >0)
-            fprintf('Resulting total mass not valid for stage %0.2f', k)
-            return
-        end
-    
-    end
-    M0_vec(1) = M0_Mu(1)* Mu;
-    fprintf('Lift Off Mass: %.2f kg\n', M0_vec(1));
-    
-    
-    Mp_vec = M0_vec.*(1 - 1./Lambda_vec);
-    Ms_vec = epsilon_vec./(1-epsilon_vec).*Mp_vec;
-    
-    DeltaV_vec = g.*Isp_vec.*log(Lambda_vec);
+function res = CalculateDesignProblem(Isp_vec, epsilon_vec, Mu, N_stages, DeltaV_tot, g0)
+% Staging design problem: minimum GLOM for N stages.
+%
+% Inputs (one value per stage):
+%   Isp_vec     specific impulse of each stage [s]
+%   epsilon_vec structural coefficient of each stage, Ms/(Ms+Mp) [-]
+%   Mu          payload mass [kg]
+%   N_stages    number of stages
+%   DeltaV_tot  mission Delta-V, including losses [m/s]
+%   g0          gravity constant [m/s^2]
+%
+% Output: 
+%   res.feasible   true if the mission can be done with these stages
+%   res.isMinimum  true if the second-derivative check passes
+%   res.GLOM       gross lift-off mass [kg]
+%   res.M0         mass of each sub-rocket at ignition [kg]
+%   res.Mp, res.Ms propellant and structural mass of each stage [kg]
+%   res.Lambda     mass ratio of each stage
+%   res.lambda     payload ratio of each stage
+%   res.DeltaV     Delta-V provided by each stage [m/s]
+%   res.DeltaV_max largest Delta-V these stages could ever give [m/s]
 
+    c_vec = g0 .* Isp_vec;                       
+
+    % Each stage can give at most -c*ln(eps) (considering the edge case with no payload).
+    res.DeltaV_max = sum(-c_vec .* log(epsilon_vec));
+    if DeltaV_tot >= res.DeltaV_max
+        res.feasible  = false;
+        res.isMinimum = false;
+        res.GLOM = Inf;
+        res.M0 = NaN(1,N_stages);  res.Mp = NaN(1,N_stages);
+        res.Ms = NaN(1,N_stages);  res.Lambda = NaN(1,N_stages);
+        res.lambda = NaN(1,N_stages);  res.DeltaV = NaN(1,N_stages);
+        return
+    end
+
+    % Lagrange multiplier p
+    % Initial guess: identical stages sharing the Delta-V equally (eq. 6)
+    c_mean   = mean(c_vec);
+    eps_mean = mean(epsilon_vec);
+    p_guess  = 1 / (c_mean * (eps_mean * exp(DeltaV_tot/(N_stages*c_mean)) - 1));
+
+    fun   = @(p) sum(c_vec .* log((1 + p.*c_vec) ./ (p.*c_vec.*epsilon_vec))) - DeltaV_tot;
+    p_opt = fzero(fun, p_guess);
+
+    %Mass ratios and minimum check
+    Lambda = (1 + p_opt.*c_vec) ./ (p_opt.*c_vec.*epsilon_vec);
+    d2f    = -(1 + p_opt.*c_vec) ./ Lambda.^2 + (epsilon_vec ./ (1 - epsilon_vec.*Lambda)).^2;
+    res.isMinimum = all(d2f > 0);
+
+    % Payload ratios and Delta-V of each stage
+    lambda = (1 - epsilon_vec.*Lambda) ./ ((1 - epsilon_vec) .* Lambda);
+    DeltaV = c_vec .* log(Lambda);
+
+    % Stage masses, from the top stage down 
+    M0 = zeros(1, N_stages);
+    M0(N_stages) = Mu / lambda(N_stages);
+    for k = N_stages-1:-1:1
+        M0(k) = M0(k+1) / lambda(k);
+    end
+    Mp = M0 .* (1 - 1./Lambda);                  % propellant
+    Ms = epsilon_vec ./ (1 - epsilon_vec) .* Mp; % structure
+
+    %results 
+    res.feasible = isreal(M0) && all(M0 > 0);
+    res.GLOM   = M0(1);
+    res.M0     = M0;
+    res.Mp     = Mp;
+    res.Ms     = Ms;
+    res.Lambda = Lambda;
+    res.lambda = lambda;
+    res.DeltaV = DeltaV;
 end
