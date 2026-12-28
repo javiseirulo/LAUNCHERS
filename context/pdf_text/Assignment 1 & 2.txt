@@ -1,0 +1,332 @@
+Assignment   2
+
+
+                       al problem in
+                 Division                  Atmospheric
+
+                  2 pets                   Exoatmospheric
+
+                  Reference trame      Approximations       Instantaneous
+                                                                            kickall maneuver
+    Exoatmospheric Flight
+
+            Initial conditions are the final ones from atmospheric flight
+                        atmospheric partends when
+                     Endo                                                                        Arrive 80 100km with               1ˢᵗstage
+                                                                                                 Propellant
+                                                                                                            gets consumed before reaching 80 100km
+                                                                      Escuche                Ifyouhavenotreachedthe 80 100km secondcase
+                                                                                  Delta inwhichtherelativevelocity isthesome
+                                                                                     st5
+                                                                         aclarar andthen   m
+                                                                                           O2 stage and see ityou reach exo
+                                                                                            T
+                                                                                            d
+                                                                                            u
+             NOTE                                   In endo the 2 parameters were                         Kickallangle
+                                                                                                          timethat we leave for ascent part
+
+            Exopert                                         This is trajectory optimization miss
+                                                                                               ionization            NOTguidance
+                                                            Minimize propellantconsumption
+
+
+                                           Optimality condition
+                                                                                   partial
+                                                                                    delta
+                                                                                    frac
+                                                                                     hat
+                                                                                     mu
+                                                                                      H
+                                                                                      0
+                                                                                      P
+                                                                                      v
+                                                                                 rightarrow
+                                                   optimization                  objective
+                                                                                                                                           Lower      Upper
+                                                                                                                                           boundaries boundaries
+                                                                                 function
+
+
+                                                            opt lminconfobjfuniinitialGues.si
+                                                            X                                                            right
+                                                                                                                          left               Xb u
+                                                                                                                                             2  left
+                                                                                                                                                 X
+                                                                                                                                                 b
+                                                                                                                                               right confun opto
+                                                                                                                                            tosearch  the constrain
+                                                                                                                                              constraint
+                                                                                                                     o
+                                                                    wecan               tbunny t bun t buena                                                function
+                                                                    minimize                                                                              Dynamicsconstraints
+                                                                    either                                                                                    X
+                                                                                                                                                              V
+                                                                                      minfrac
+                                                                                              m
+                                                                                              1
+                                                                                              f
+                                                                                             left
+                                                                                         right                                                               cdot
+                                                                                                                                                               m
+                                                                                                                                                               F
+                                                                                                                                                               e
+                                                                                                                                                             Sigma
+
+
+
+
+                                                                          P1
+                                                                          d
+                                                                          txv
+                                                                                     bun
+initial
+                  t                                                   left
+                                                                      hat
+                                                                      end
+                                                                      right
+                                                                      begin
+                                                                      matrix
+     Guess
+                              bun_guessed
+                              n
+                      Pb
+                    overline
+
+                              r
+                              osuessed                               decision
+
+                         Pr
+                          og
+                            ressed
+                                                                     variables
+                                                                    not
+                                                                      the
+                                                                        state
+                                                                     vector                                                      coupled
+
+suggestedinitial
+                                                                                                     NOTE            v
+                                                                                                                     rP
+                                                                                                                overrightarrow
+
+
+              guesses
+
+   tbunguessed s
+               0
+               2                                                                             decision
+                                                                                              variables
+ p      vr H overrightarrow
+
+
+
+
+                tan
+  Voigressed
+
+                          right
+                           left
+                            O
+                            b
+                            n
+                            u
+                            Fj
+                            x
+ P sed wedge
+ r          w
+              D
+                   frac
+                   hat
+       P Wr end left
+       v  obit
+                    WV
+                     P
+                    right
+                      F
+                      1x
+             overrightarrow
+                                since we want to minimizethe
+                               rightharpoondown
+
+
+
+
+                                                             b
+                                                             u
+                                                             nt
+                                       Pr
+                                     overline
+
+                                                  oguesad
+
+
+
+
+            wedge
+     P overrightarrow
+ omega
+ overline
+     orbit
+                Constraint Function
+
+                         deriu        right
+                                       left
+                                        G
+                                        u
+                                        n
+                                        F
+                                        x
+                               right
+                                left
+                                 4
+                                 P
+                                 x
+                                 r2            o
+
+                               right
+                                left
+                                 P
+                                 5
+                                 7
+                                 v
+                                 x
+                          proptime x a1
+                            state state
+                          aug                        0rP
+                                                     v
+
+               right
+                int_
+                 left
+                  0t
+                  dfP
+                    r
+               overrightarrow
+
+
+
+                          texostateexo 4
+                                       5
+                                       d
+                                       o
+                                       e                    exoflightDeriu      0 propagtime avgState
+
+
+
+
+ramYVe you
+                             o
+                             x end
+                   f statevarepsilon
+                  sqrt                         4
+                                               2
+btainthe
+       elements
+eplerian
+                              0 end 5
+                              x
+                   vf statevarepsilon 7
+a e toget         Vnorm
+                  f          normright left
+                                        Vf                                              coasting
+ra andcheck
+tet        rfa desiredfinalorbit
+                                                                     Apoepsis
+
+
+
+                        right
+                        cdot
+                         left
+                          C
+                          6
+                          0
+                          5
+                          q1
+                          redesired                                  circularization burn
+                           altitude
+                            example
+
+
+
+
+NOTE For thereport                 represent       vr m vstime in a table la endo and exo           probably
+
+           plotsaregoodtoo
+
+                     Aftergetting Xopt                      tbun      loptlright
+                                                                             1
+                                                                            eft
+                                                            sqrt
+                                                             0 optright
+                                                             P     left
+                                                                    U
+                                                                    Z
+                                                             0
+                                                             P
+                                                             v opt 5
+                                                                  right
+                                                                   left
+                                                                     7
+   ur
+
+
+
+
+function deriu
+                  exoflightdriu        t state
+         0 initMass x
+         m          0
+                    varepsilon   which is the some astheend   ofthe ende
+            m
+            T
+            d
+            ht
+            c
+            a
+               det
+                m0
+                 t                       Monitorthe total mass so thatif the AU
+
+         r state left
+                right
+                   3
+                   1                    considered in the assignment   1 sizing was not
+         V state left
+                 right
+                   4
+                   6                    enough thismesswill   getnegative
+         P state 9
+         v      right
+                 left
+                  7
+         P state div
+         v      right
+                 left
+                  02
+                   1
+            V
+            o
+            tdr
+
+                cdot
+                frac
+                 det
+                 hat
+                 mu
+                  m
+                  V
+                  T
+                  P
+                  2
+                  v
+                  r
+          Pr
+          otd
+         det
+          P
+          v
+        deriv     Not vdot Priot           d
+                                           ptv
+

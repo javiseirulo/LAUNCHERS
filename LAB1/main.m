@@ -158,6 +158,8 @@ for j = 1:numel(losses_set)
     DV_300 = v_circ(h_base) + losses_set(j);       % Delta-V at 300 km
     for k = 1:numel(h_vec)
         DV_h = DV_300 + v_E(h_vec(k)) - v_E(h_base);
+        % M0 = Mu/lambda_tot, and lambda_tot does not depend on Mu. So, solving with
+        % Mu = 1 kg gives M0/Mu, and payload(h) = GLOM_base / (M0/Mu).
         r = CalculateDesignProblem(Isp_base, eps_base, 1, 2, DV_h, g0);
         payload(j,k) = base.GLOM / r.GLOM;
     end

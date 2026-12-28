@@ -1,0 +1,645 @@
+Navigation Sensors: Modelling and Algorithms
+
+
+          Launchers and Re-entry- 19260
+                Pablo Ramos Sánchez
+                        Contents
+1. Inertial Measurement Unit
+2. Technologies
+3. Performances
+4. Bias and deterministic errors
+5. Random Errors
+6. Vertical Channel Instability
+7. Alignment
+8. Hybrid Navigation
+
+
+
+
+                                   2
+Navigation, Guidance and Control (GNC)
+                                                                                   NAVIGATION
+                       GUIDANCE                                                      WHERE AM I ?
+         WHAT IS THE NEW COURSE TO THE DESTINATION ?                   WHAT IS MY POSITION, VELOCITY AND ATTITUDE?
+      COMPUTES THE UPDATED DESIRED TRAJECTORY/STEERING
+     WE NEED TO UPDATE IT BECAUSE THERE ARE PERTURBACIONS
+
+
+
+
+                               CONTROL
+          HOW TO CONTROL THE BOAT TO KEEP THE NEW COURSE, ESNURE
+                        EXECUTION OF THE GUIDANCE
+                    IN ROCKET: NOZZLE DEFLECTION ANGLE
+
+
+
+
+                                                                   3
+     Detailed GNC Architecture for a Launcher
+                                         to                                                                             tone
+                                                                                                                           gainsongo
+                                                                                                                   misionization used
+       Differentiate the frequencies of the 2 loops: external (guidance) and control (internal) oroptimization thenaredonewone   tech
+                                                                                                               that                so
+                                                                                                                         gensontight
+                                                                                                                  canadapt
+                                                                                                                  subindexaremorerobus
+                                                                                                              S sensed un
+                                                                                                                           modeled
+                                                                                                                                 change
+                         Optimization                                         Mission                         A actual
+                                                                                                              R refernece
+
+
+
+
+                                      Internaloopnotational                                                              Lau.Trans.Dyn
+                                                                              TVC
+                                        tester P sincehow
+                                                   Hz                                                     Lau.
+                                       theattitudechangesismuchchanges                                   Rot.Dyn
+     desired                           Estathenhow   theposition
+
+               Guidance
+mutes
+ reference                                                                                 (pitch/yaw)
+                                                 Control
+  velocity
+                          Reference     signal
+                                      amor
+                          attitude        control
+                                       iswhat    getsas    (Stroke to
+                                                                             15 Hz
+                                      inputs
+                                                           actuators)
+
+
+
+
+                                      Sensed                    NAVIGATION
+                                      attitude                     (INS)
+                                                                                     actual
+                                                                                     attitude
+
+
+
+
+                                                                                       4
+                GNC Working frequencies
+Important to set the working frequencies for each of the GNC elements:
+
+                                                   Controlneeds heythen       guidance inorderto correctpossible
+
+                                                    errors  and   be               get
+                                                                       able to adapt until   thedesiredguidance
+
+
+
+                       Youdonotneedasmuchfrequency
+   Important to differentiate between the 2 frequencies at which Navigation block
+   wors: internal loop (faster) for attitude , and external loop (slower) for
+                                  To guarantee that the order (guidance) can be executed
+   (control) fast enough
+
+                   To guarantee the error committed in the actuator is low (small
+   steps commanding)
+
+
+
+
+                                           t                                   t
+
+                     Strategy NOT used for TVC     Used strategy for TVC (
+
+
+
+
+                                                                 5
+                                  IMU and INS
+                                inertial RF
+IMU    positionandvelocity in
+           Attitude in inertial referenceframe
+AHRS Gives
+
+
+
+                                                     Inertial Navigation Platform
+                                                                (or INS)
+
+
+
+
+                                                 6
+                    Inertial Navigation System (INS)
+     OBJECTIVE OF THE NAVIGATION SYSTEM:
+      Provide the position (    ), velocity ( ) and
+      attitude of the Launcher Vehicle (LV) in an
+      inertial reference frame (ECI)
+     INS = IMU + Processing Units
+
+     IMU =Gyros + Accelerometers
+      ±   Gyros: measure the rotational velocity of the body
+          LV (    ) in the inertial reference frame (ECI).                   Propagate quaternion in time from the
+          Objective of INS is to provide attitude     in ECI:                measurement
+
+
+      ±   Accelerometers: measure the non-gravitational
+          acceleration in the Body Frame (    ).                             To transform from Body Ref System to ECI,
+                                                                             the attitude of the LV is needed
+          Objective of INS is to provide the LV velocity and
+          position in ECI      ,           but want inertialRF
+                                             we      in              To determine position, it is necessary to know the attitude
+                                                                   and
+naternion
+        expresses                       tobeableto          2
+                                                     integrate times
+                                           position wv t Earth
+         inertial                 5
+titudewirt                               the
+                                       get
+
+ frac
+  w2
+   q
+   1
+wedge
+overrightarrow
+                                             POSITION/VELOCITY AND ATTITUDE
+              givenby
+                    gyro                DETERMINATION ARE COUPLED IN THE DYNAMICS
+                                            AND IN THE NAVIGATION ALGORITHMS
+
+ div
+  q
+  1k
+wedge
+overrightarrow
+                                          Femorsin determiningthe attitudelead to errors inthe
+                                          positionandvelocity   Positionvelocity andattitude    ARE
+                                                                                                 COUPLED
+                                                                 inguidance navigationalgorithms
+                                                                         7
+          arquitecturafor
+this isthe
+   down
+trap        Inertial Navigation System (INS)
+  INS
+
+                            Gravity model
+
+                                            sincewe initiallydonot                  needto manage
+  IMU                                       know   r1
+                                                 hat so it is an   that
+                                                                amor
+                                                                       propagates
+                                                                                   errorpropagationsince if we
+                                                                                   leavethisrunninginfinitelytheposition
+                                                                                  errorpropagatesandisworseand worseevery
+                                                                                        times
+
+
+   Accelerometers
+
+
+
+
+        Gyros
+
+
+
+
+                                                                8
+                  Inertial Navigation System
+     Technology types                                          more complex hardware simpleralgorithms
+
+
+                                                                                            Stable
+                                                                                            element
+
+
+
+
+                   STRAPDOWN                                               GIMBAL
+
+    Accelerations and angular velocities measured in        Accelerations and angular velocities
+     the body reference system                                measured respect to an invariant inertial
+    Differential specific force between base (LV             reference system
+     surface) and proof mass is sensed (see slide 9)         Gimbal rings rotate as launch forces arise
+    Avoids the complexity of the gimbal but it needs         to maintain the stable element always in
+     further digital process capabilities to obtain           the same orientation
+     magnitudes in ECI                                       Very complex mechanically but very
+                                                              straight-forward to obtain the solution
+
+
+
+                                                        9
+                Accelerometer working principle
+
+                        2nd
+                            Mentor
+                                                                                                       lata
+                                                                                                                       Constant  ol
+                            Low                                                                  damping                 rigidity
+                                                                                                     tochanges
+                                                                                                 poses                  poses the clay
+                                                                                                  invelocity             in position
+
+
+
+
+       Sensor keeps the proof mass nearly stationary relative to the base (closed-loop accelerometer),
+       that is ,    .                                                                             totalaccelerationthatissensing
+
+                                                                                                           𝑅      Mangravitational
+                                                                                                                    acceleration
+
+
+
+       The force sensed by the accelerometer is the differential specific force between base (LV surface)
+       and proof: non gravitational acceleration of the LV     is measured by the accelerometers
+                                                                                                                              cdot
+                                                                                                                               m
+                                                                                                                               N
+                                                                                                                               g
+ important     What would be the measurement of the accelerometer on the vertical channel...
+                                                                                                   moundface
+        te           when LV is in the launchpad? Youmeasure 9.81which isnot        gravitybutthe                      mg
+                                                                                                                      nabla
+
+questions           
+    exam                     e e e    -       e e         Zero
+ he                  when LV is accelerating vertically at 3g wrt to inertial ref frame?
+                                                                                                3g
+
+                                                                        10
+Inertial Navigation System-GYMBAL
+
+
+
+
+                  11
+         Accelerometers Technologies
+ Measure non gravitational acceleration (specific
+  force) of the body wrt inertial frame
+
+     Pendulum Accelerometer
+         Acceleration makes a mass moving inside the
+          sensor. A control loop maintains the mass to
+          zero
+
+     Vibrating Accelerometer
+         Differential force btw base (LV surface) and
+           proof mass is measured.
+         Same effect as pendulum but no need of
+           control loop. Resonating quartz
+         Very stable and accurate. Used on launcher
+
+     Micro Electro-Mechanical systems (MEMS)
+         Very small devices (silicon, piezo-electrical
+          materials)
+         Very cheap and very low mass & volume but
+          low accuracy (automotive, smartphone but not
+          yet launcher)
+
+                                            12
+                   Gyroscope Technologies
+ Measure rotation speed of the body wrt inertial frame
+
+      Ring Laser Gyroscope (RLG)
+           Optical chamber containing a gas where a laser emission
+             is induced. Two laser beams evolve in opposite direction
+             before interfering. Resulting fringes are function of RLG
+             inertial motion
+           Vary accurate but expensive.
+           Used in A5, VEGA and IXV.
+
+      Fiber Optic Gyroscope (FOG)
+           Same effect as RLG but laser source external and light
+             waves driven by optical fibers
+           High bandwidth, cheaper but sensitive to environment
+             (satellites but not yet launcher)
+
+      Hemispherical Resonant Gyroscope (HRG)
+          Resonance direction of a bowl is fixed in inertial frame
+          Cheaper but sensitive to environment
+
+      Micro Electro-Mechanical systems (MEMS)
+          Very small devices (silicon, piezo-electrical materials)
+          Very cheap and very low mass & volume but low accuracy
+            (automotive, smartphone but not yet launcher)
+
+
+
+
+                                                       13
+              Strapdown ahrs evolution
+
+          QUASAR 3000
+Cost: N¼
+Performance (Bias Drift):0.03º/h
+
+
+
+
+                                                 Mongoose 9DoF
+                                        Cost: ¼
+                                        Performance(Bias Drift): 10º/h
+
+
+
+
+                                   14
+Inertial Sensor Main Deterministic Errors
+ (a) Bias is any nonzero sensor
+  output when the input is zero.
+
+
+ (b) Scale-factor error often
+  results from aging or
+  manufacturing tolerances.
+
+
+ (c) Nonlinearity is present in
+  most sensors to some degree.
+
+
+ (d) Scale-factor sign asymmetry
+  is often from mismatched push-
+  pull amplifiers.
+
+
+ (e) A deadzone is usually due to
+  mechanical stiction or lock-in (for
+  example, in a ring laser gyro).
+
+
+ (f) Quantization error is inherent
+  in all digitized systems.
+
+                                        15
+            Inertial Sensor Random Errors
+                                                                                                  -3       Z Ang. Rate [deg/s]
+                                                                                           x 10
+                                                                                      10
+   Bias
+                                                                                       8
+      o For an input that is 0, the sensor reads a value, that error
+                                                                                       6
+          is the bias
+                                                                                       4
+      o Constant in time (deg)
+   Bias drift                   s
+                               left
+                               right
+                                                                          z [deg/s]
+                                                                                       2
+
+
+      o Grows linearly with time (over time, bias changes), deg/h                      0
+
+      o As this error is integrated over time, it grows considerably                  -2
+
+          fast                                                                        -4
+
+   ARW                                                                               -6
+                                                                                                  3    4     5        6      7   8   9
+      o White noise (random)                                                                                     Time [hr]
+
+      o Grows with        5       5
+
+        PLATFORM        QUASAR      KVH      STIM-300     ITG-3200
+                        3000        (FOG)    (MEMS)       (MEMS)
+        Cost                   5    15,000            5        5 5
+
+
+        Bias Drift
+                          0.019      0.05       0,5       10
+        (deg/hr)
+        Angle Random
+        Walk              0.003      0.012     0,15       18
+        (deg/ )
+
+
+
+                                                                     16
+                   Platform Misalignment
+ At launch pad, the IMU axes are ideally aligned with the vehicle body frame and known
+  relative to the Earth or inertial frame.
+  In practice, small angular misalignments exist
+ When in launch, measurements at          and        channels shall be 0 but they are not.
+     Gravity in z channel shall be 9.81g and the rotational velocity from gyros shall be       the
+            , but they are not.
+    Is this bias or misalignment??
+   Even small misalignments (e.g, 0.05 deg) can produce large navigation errors when
+    integrated over flight time.
+   To avoid this misalignment, inclinometers are used to fully calibrate the value of the
+    accelerometers by correcting roll ( 𝑅ൗ3𝜏𝜇𝜋          ) and pitch (                 ) if the
+    gravity is measured
+   Performed around Launch- 45 min
+   Misalignment angles to be corrected:
+
+
+
+
+ Yaw correction??
+
+
+
+
+                                                          17
+Gravity Gradient Effect on Inertial Navigation
+ Even if we have a perfect inertial sensor with
+  need to face the complexity that
+  Accelerometers are not sensing the gravity
+
+
+ What is normally done is to use onboard a
+  gravity model that include the gravity
+  acceleration into the integration loop
+
+
+ Gravity is estimated on the basis of an initial
+  estimation of that do not consider the gravity
+
+
+ This generates an error that is basically the
+  difference among the gravity really sensed in
+  the vehicle position and the one estimated
+
+
+ This difference in gravity is small and can be
+  linearized via Gravity Gradient
+
+
+                                                    18
+                     Vertical Channel Instability
+This is the error committed when determining the position in the
+navigation algorithm since a gravity model based on an estimated
+position (and not the real one) is used.
+
+     Actual Acceleration                 Estimated Acceleration
+
+
+
+
+  Position error             -
+
+                                     -
+ Using 1st     5 5     5n        5          5        5
+
+
+
+
+                                                              19
+Vertical Channel Instability
+
+
+
+
+                     Natural Error Oscillation in
+                     the Vertical Channel. It is
+                     an error in the vertical
+                     channel oscillating at this
+                     Shuler frequency
+
+
+
+
+                20
+        Vertical Channel Instability
+ Projecting the previous equation on the base
+
+
+
+         =                                     U U 0 z et /W
+                                           5                   1           P
+                                               with W              and Z
+                                                          Z 2              R3
+ Conclusions
+    The Horizontal cannel of an inertial navigation system provide a
+     stable solution oscillating at the Shuler frequency
+
+    Vertical channel is unstable with a time constant that depends
+     on Shuler frequency
+
+
+
+
+                                      21
+               Vertical Channel Instability
+
+ For the divergent mode close to the
+  earth it provides a time constant
+            = 570 seconds
+
+ In 1h an initial error in altitude is
+  amplified of a factor of 300.
+
+     Either compensated by additional
+      measurement on vertical channel
+         Altimeter
+         Drag Derived Altitude (DDA)
+
+     Or limited to short duration missions
+        Launchers for standard
+           missions
+
+                                              Page
+                                                22
+      The problem on Ariane 501 flight
+ Two inertial platforms in hot redundancy
+ At H0+39 sec the launcher started disintegrating due to
+  an AoA of 20 degrees
+ This led to the booster premature separation and the
+  activation of the automatic flight termination system
+ The high AoA was caused by the full nozzle deflection of
+  the EAP and EPC - TVC
+ The nozzle deflection was commanded on the base of the
+  wrong attitude detected by the INS
+ This attitude was not real one, that actually was nominal,
+  but it was a SW exception (overflow on horizontal velocity
+  variable, heritage from Ariane 4)
+ This exception was generated by a not protected
+  conversion by 64 bit floating point data to 16 bit signed
+  integer in the INS internal SW
+ The error occurred in a part of the SW that only performs
+  alignment of the strap-down inertial platform. This SW
+  modules computes meaningfully results only before the
+  lift-off => The error was caused by lines of SW that were
+  not even needed at this time of the flight!
+
+
+
+
+                                                      Page
+                                                        23
+                Hybrid Navigation
+ The basic Idea is to combine GNSS based receiver (low
+  frequency but low precision error) with Inertial Navigation
+  System (high frequency but higher precision error)
+
+
+ For the present time, at least in Europe, is not used for
+  Navigation function on-board launchers
+
+
+ Both Ariane 5 and Vega (since VV02) used to fly with a GNSS
+  receiver whose solution is downloaded in Telemetry signal
+  and is used to track the launcher in supporting the SAFETY
+
+
+ Effort are done to qualify the system towards an Autonmous
+  Flight Termination System (AFTS)
+
+
+                                   Page
+                                     24
+                  Hybrid Navigation
+ Advantages of Inertial Navigation System (INS)
+    Continuity and autonomy of measurement
+    No loss due to environment: shocks, maskingsf
+    No loss due to lack of satellites visibility
+    Smoothness of information (from double integration)
+
+ Advantages of GNSS
+    Precision of position (no degradation with time)
+    Low cost equipment (can allow use of lower class INS)
+
+ Hybridization
+    Typically done via a Kalman Filter
+    It combines measurements weighted by quality of information
+     (noise covariance)
+
+
+                                   Page
+                                     25
+       Different Levels of Hybridization
+      Level                                     Concept                                               Remarks
+ Solution Update       Reset whenever required and possible the position and           Simple implementation. It can be
+                       velocity                                                        implemented in the nominal processor
+                                                                                       on-board (OBC)
+  Loose Coupling           Combine GNSS fix (already-solved GNSS navigation           It depends on complexity, but it could be
+                            solution in the receiver) with INS position/velocity       still integrated in the standard OBC
+                            in a Kalman filter
+                           The Kalman filter compares both and estimates INS
+                            error states (biases, drifts, etc.).
+                           At least 4 sats needed for GNSS navigation solution
+                           When GPS signal is lost, continue propagating
+  Tight Coupling       INS aided by GNSS receiver                                      A dedicated processor is generally
+                           Use GNSS raw data (pseudorange and Doppler) fix            required to provide a solution
+                            to calibrate INS errors
+                           Only 1-2 sats are extrictly needed
+                           Uses GNSS altitude to stabilize vertical channel
+                           Kalman filter processes the raw observables and
+                            estimates all states (position, velocity, biases, etc.).
+Ultra Tight Coupling   INS not only helps the navigation filter it also aids the       A dedicated processor is generally
+                       GNSS signal tracking loops (code and carrier loops)             required to provide a solution
+                       inside the receiver.
+
+
+
+
+                                                                   Page
+                                                                     26
+

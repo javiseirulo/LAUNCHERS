@@ -12,3 +12,8 @@ Profesor: Pablo Ramos Sánchez. Máster MISE. Clases en inglés.
 | `transcripts/` | Transcripción cruda (Whisper large-v3-turbo) con marcas de tiempo |
 
 Nota: `LAB1/main.m` está vacío (0 bytes).
+
+## Añadido (material nuevo)
+- `06_assignment2_trayectoria.md`: entregas A1/A2 (16 dic / 5 ene), guía completa de implementación del A2 (endo + exo con fmincon), dudas resueltas.
+- `07_navegacion_y_trayectoria_teoria.md`: teoría U6 (trayectoria óptima, Pontryagin) y U7 (navegación), con marcas de examen.
+- Nuevos textos en `pdf_text/` (06, 07, Assignment 1 & 2) y transcripciones en `transcripts/`.

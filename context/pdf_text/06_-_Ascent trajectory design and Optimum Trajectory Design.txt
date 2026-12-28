@@ -1,0 +1,771 @@
+Ascent trajectory design and Optimum
+           Trajectory Design
+
+      Launchers and Re-entry- 19260
+            Pablo Ramos Sánchez
+                                        Contents
+1. Optimisation Generalities
+2. Endo Atmospheric Phase
+3. Exo Atmospheric Phase
+4. Optimisation techniques
+5. Lawden Primer Vector
+6. Annex on gravity Gradient
+   Formulation
+7. Reference:
+      Books:
+          –           Ny .         y       yL        Ny
+                              dy’       y        yL
+
+             Optimal Control with Aerospace
+             Applications y
+
+      Papers:
+
+          –     Nyy            y y              y         y       y
+                          y
+
+          Di Sotto: Ascent Trajectory Optimisation
+           for Hybrid Propulsion Micro Launcher y
+
+                                                               2
+Ascent Trajectory Optimisation and
+            Constraints
+
+
+
+
+ SPACE-ELEVETOR        HOHMANN TRANSFER
+
+
+
+
+                   3
+Ascent Trajectory Optimization and Constraints
+
+
+
+
+                          4
+ Fisical Meaning of the Optimisation
+              Problem
+Maximize the final Payload into orbit while satisfying the launcher dynamics (or
+equivalent minimize the real
+
+
+
+
+                                              5
+              Ascent Trajectory Optimisation and
+                          Constraints
+
+
+
+
+                                                                   JoAnn Morgan, Kennedy Space Center,
+                                                                    1st NASA woman aerospace engineer
+Dorothy Vaughan, Katherine Johnson and Mary Jackson
+                  Hidden Figures
+
+
+               udetrás del éxito   uj   u
+
+       https://historia.nationalgeographic.com.es/a/mujeres-
+       detras-exito-apolo-11_17118
+
+
+
+
+                                                               6
+                          Ascent Trajectory: Vega-C
+
+
+
+
+                                  Fairing separation happens
+                                  around T0+270s
+
+
+
+
+Endo-atmospheric flight                            Exo-atmospheric flight ( 1h)
+       ( 2 min)
+
+
+
+
+                                                       7
+                                 Ascent Trajectory Design
+ Endo-Atmospheric Phase:
+       Objective is to pass from a 90 deg to a reduced pitch (0-10 deg) while dealing with
+        gravity and drag losses
+       Vertical rising (1):          . Need to gain height. Lasts usually around 10 s.
+       Pitch Over (2): At the end of vertical rising, a pitch manoeuvre starts (TVC
+        nozzle deflection) to gravity loss. Lasts around 2-4 s.
+        When shall be started? Kick angle           Usually <2-3 deg
+             NOTE:      rotates slower than LV longitudinal axis (it takes some
+             time for    to start gaining transversal component). See diagram below
+
+       Constant Pitch (3): constant pitch is maintained, until aligned with
+        longitudinal LV axis (    )=>      . Direction of the TVC changes to
+        achieve constant pitch (control signal) and counteract atmospheric forces
+        and maintain constant pitch (total torque =0). Lasts around 5 s, completed
+        around T0+15s                                                                              ~ angle of attack
+       Gravity turn (4): gravity naturally decreases the pitch angle: from T0+15                   flight path angle
+        until 1st stage separation (T0+145s). Thrust direction also in the                          deflection angle
+        direction such that is minimized (LV axis        ). Until at around 80 km                   pitch angle                Draw the and
+        height.                                                                                                                 evolution in this
+                                                                                    Positive
+                                                                                    angle                 ~      ~ ~~   )     graph and describe
+                                                                                    criteria                                      how TVC is
+                                                                                                    weight                         oriented
+                                                                                                    thrust force
+                                                                                                    lift force (      )
+        Local
+        Horizo                                                                                     relative velocity vector
+         ntal
+                                                                                               (
+
+
+
+
+                                                                                     8
+                                                                                                                                       1 verticalascent
+                                                                                                                                       2 greityturn
+
+
+
+
+  V                                                                               right
+                                                                                  cdot
+                                                                                   cos
+                                                                                   left
+                                                                                    sin
+                                                                                     X
+                                                                                     V
+                                                                                     Rr
+                                                                                     g
+                                                                                     te
+                                                                              overrightarrow
+  overrightarrow
+
+
+       Ascot                   rightarrow
+
+
+
+
+                               Ugtgrite
+                                                                          initialvelocity
+
+                                                                                                                      e tH
+                                                                                                                      w  er
+                                                                                                                        end
+                                                                                                                                 e
+    n
+      X                                                                   forgravitytan                                        begin
+                                                                                                                               matrix
+                                                                                                                               wedge
+                                                                                                                              overrightarrow
+                                                                                                                  overrightarrow
+
+
+
+
+      r
+      edial
+  overrightarrow
+
+
+
+
+                   eest                                                            ifphase 2
+              overrightarrow
+
+
+
+
+                                               G
+                                               cath
+                                            omega
+                                                                                            u Vrelative gravityton
+                                                                                                         rightarrow
+                                            overrightarrow
+                                                                                        overrightarrow
+
+
+
+
+eat                                                                                                                                          bodyaxes
+                                                                                                                 directionalongthelongitudinal
+                                                             r                               Note u thrust
+                                                        overrightarrow
+
+                                                                                                                      overrightarrow
+
+
+
+
+                                                                                                                                                leendolalta
+                                                                         NOTA Para el lab en la
+                                                                                     eldrag hay queponerlo
+                       Ascent Trajectory Design                                                              determined   bythe
+                                                          Howmuchdowerotatealterolthevertical
+                                                                                            rising is
+                                                                anglewhich is one
+                                                                                    ou parameters       lo
+                                                                                                    tuning
+                                                          Kickall
+                                                                                          1
+                                                                                          O
+ Typically, the atmospheric flight has rigid
+  constraints:
+        Dynamic Pressure Peak:                                                 Assume
+                                                                               those2changes
+         This point is very critical and is typically reached at               assume instantaneously
+         T0+ 60-80 s                                                           from to 2
+                                                                                   end           startolgueritytu
+        Max Q-Alpha (product of the dynamic pressure and
+                                                                                   of vertical
+                                                                                   rising
+         AoA) :                                                                  notsogoodolonassumption but
+                                                                                 goodlatheassignment
+        Maximum Heat Rate
+        Visibility from ground stations and launcher tracking                                                             discontinu
+         system
+                                                                                                            willgeta
+                                                                                                        youthe
+                                                                                                         at velocitytimeseries
+        Flight corridor within a limited azimuth range: non
+         populated areas, geo-           y
+
+
+
+
+                H-V allowed corridor diagram
+
+
+
+
+                                                                    9
+     ü
+ H
+ñ
+         b delaphase 1
+     overrightarrow
+
+
+
+
+             r
+         overrightarrow
+                          Endo-Atmospheric Phase
+                  Here it is not a
+                  problem since
+                  there is still
+                  fairing
+
+
+
+
+(due to gravity
+losses)
+
+
+
+
+                                               h
+
+
+
+
+                                      10
+                Endo-Atmospheric Phase-
+                     Optimisation
+ The launcher ascent profile, during the
+  atmopspheric flight, is characterized by three
+  major variables that are:
+      Launch Mass
+      Launch Azimuth
+      Kick Angle (constant pitch rate phase) +
+        height begin the pitch-over
+ Main parameter during the atmospheric phase
+  is the kick angle to rotate and the height for the
+  beginning of the pitch-over, since for the rest of
+  the phases, thrust direction is just used to
+  minimize the angle of attack.
+
+
+ In the optimisation process these three variable are
+  generally regarded as optimisation variables
+
+
+ They are handled against the mission constraints to
+  derive the launcher attitude profile during the
+  atmospheric flight.
+
+
+
+
+                                                         11
+       Exo-Atmospheric Phase-
+            Optimisation
+
+
+
+
+After gravity turn you usually reach a height (          at which atmosphere
+is negligible: pitch and yaw are then controlled to maximize the performance
+
+
+
+
+                                       12
+ Exo-Atmospheric Phase-Optimisation
+ During this phase the Launcher is steered using
+  an optimum guidance law (to max. the mass put
+  into orbit)
+                                                                                     2nd
+                                                                                     Propelled
+                                                                                     Arc (Exo)
+
+
+
+
+ The vehicle is steered towards the final
+  prescribed orbital conditions while                     1st Propelled
+  minimising the propellant consumption                   Arc (Exo)
+
+
+
+
+ Also the exoatmospheric flight is split into three
+                                                                    80 km frontier
+                                                                    endo-exo
+
+  main sub-phases derived from the introduction
+  of an intermediate ballistic flight.
+
+      First Propelled Arc. An intermediate orbit
+       (generally a sub-orbital condition) is attained.
+       During this phase the thrust optimal direction
+       is computed.
+
+      Ballistic Arc. An intermediate coasting phase
+       is introduced after the second stage burn out.
+       Its duration is regarded as a further
+       optimisation variable.
+
+      Second Propelled Arc. Another thrusting
+       phase is determined. To circularize the orbit
+
+
+                                                  13
+                                Optimized Flight
+ Performance index :
+       Mass injected onto a constrained final orbit
+
+
+ Optimisation variables (e.g):
+       Lift-off mass
+       Launch azimuth
+       Kick angle
+       Optimum thrust direction during exo-atmospheric flight
+       Thrust arcs duration
+       Ballistic arcs duration
+    
+
+ Trajectory constraints
+       Final orbit attainment
+       Maximum aerothermal flux after fairing
+        ejection
+       Lower stages dropping areas
+       Launch azimuth
+       Ground Station Coverage
+         tyy
+
+
+
+
+                                                                 14
+                        Optimisation Techniques
+ Two different approaches are generally used to address
+  an optimum control problem: (See Appendix A)
+      Direct Methods:
+            Attempt to translate the actual formulation
+              to a classical non-linear programming by
+              operating a proper discretization of the
+              time continuous state and control.
+            State and control variables are discretized,
+              dynamics and constraints expressed at
+              those discrete points.
+            More robust to initial guesses but higher
+              computational cost and very dependent on
+              the number of intervals of discretization.
+              Easier to apply to complex problems
+
+      Indirect Methods:
+           Are based on the formulation of an
+             augmented cost function that accounts for
+             the performance index and for the dynamic
+             and state constraints by introducing a
+                    y y y       y          y         y                             tf
+
+             multipliers (co-state)                              J   x(t f ), t f ( L x(t ), u (t ), t ( p (t ) f x(t ), u (t ), t  x (t ) dt
+           High accuracy but sensitive to initial
+                                                                                   t0
+
+             guesses. Good for analytical understanding
+             of the problem
+
+
+
+
+                                                            15
+  Mathematical Formulation for the
+Maximisation of a Constrained Functional
+
+                                                           Cost         J   mt f 
+                                                         Function
+
+
+       & &
+      r V
+       & & & T
+      V g (r ) (
+                    &
+                         System
+                   m
+      m 
+              T         Dynamics
+            g 0 Isp
+
+
+
+                                                                    &
+                                   T        & & &        & &      T u
+                        H   pm            ( p r V ( pv   g (r ) (
+                                 g 0 I sp                         m u
+
+
+
+
+                                                         16
+Launcher Trajectory Optimisation
+ Formulation of the Optimal Control Problem
+                                                    x f x(t ), u (t ), t
+    For a given dynamic system
+                                                    x(t 0 ) given
+    A Functional is formulated that want to be maximized
+                                               tf
+
+                     J         x(t f ), t f ( L x(t ), u (t ), t dt
+                                               t0
+
+
+
+    However, the Functional is constrained at least by the dynamics. An
+     augmented functional can be defined
+                          tf
+
+      J     x(t f ), t f ( L x(t ), u (t ), t ( p (t ) f x(t ), u (t ), t  x (t ) dt
+                          t0
+
+
+
+
+    The Hamiltonian is hence defined (together with co-state dynamics
+     and transversal condition!!)
+                                                                                         See Example
+                                                                                          on Annex A
+                                                                                         and Annex D
+
+
+                                                        17
+ The Exo-Atmospheric Problem
+ Functional     J   mt f 
+                                                            & &
+                                                           r V
+                                                                         &
+                                                            & & & T
+ Launcher Dynamics Equations                            = V g (r ) (
+                                                                        m
+                                                                   T
+                                                           m 
+                                                                 g 0 Isp
+
+
+ Hamiltonian:
+                                    (instantaneous cost rate)
+
+                               ;
+
+
+
+
+                                   18
+          Pontryagin principle Conditions
+  Pontryagin principle imposes the necessary conditions to get with an extreme of the
+   augmented performance index
+
+
+
+                                       &       H
+                                       x        &
+                                                          State Dynamics
+Augmented
+state vector              Pontryagin            p
+                           principle
+                                       &         H
+                                       p         &       Co-state Dynamics
+
+                                                  x
+                                            H
+                                            &     0       Optimality
+                                                          condition
+               14 components                u
+
+
+
+                                                19
+Pontryagin principle Conditions
+
+                             +
+
+
+  &       H
+ x       &
+          p     ~
+
+  &         H
+ p        &   ~                State Dynamics
+            x
+      H             ~
+      &    0
+      u
+
+
+
+
+                        20
+Pontryagin principle Conditions
+
+                             +
+
+
+  &       H
+ x       &
+          p     ~   ~                      &       &    &
+                                          p r    pv   g
+  &         H                              &       &         Co-state
+ p        &   ~                         pv    - pr
+                                                             Dynamics
+            x                                    T &
+                ~                        pm         p v uÖ
+      H                                          m2
+      &    0
+      u
+
+
+
+
+                                 See Appendix B for obtaining the
+                                 gravity gradient expression
+
+
+
+
+                        21
+               Pontryagin principle Conditions
+  &       H
+ x       &                 +
+          p
+   &        H
+  p       &              See Annex C: Derivative wrt. a vector
+            x
+      H
+      &    0
+      u
+
+
+Recalling that
+
+
+
+ We can obtain
+
+
+                                                                   Lawden Primer Vector
+
+
+                                                               The optimal direction of thrust
+                                                                coincides with the direction of
+                                                               costate vector of the velocity
+
+
+
+                                             22
+               Hybrid Optimisation Approach
+   Guesses Values are assigned to the
+    optimisation parameters
+
+   An Initial Guess is also assumed for the
+    launcher initial attitude and attitude rate
+
+   State and Co-state is propogated till the end
+
+   Constarints are checked
+
+   Partials are computed
+
+   NLP solver manages the opriomisation
+    variables to match the constraints and
+    optimise the final mass                          & &               &       &    &
+                                                    r V              p r    pv   g
+                                                                  &
+                                                     & & & T          &       &
+                                                    V g (r ) (        pv    - pr
+                                                                 m
+                                                            T                T &
+                                                    m               pm        p v uÖ
+                                                          g 0 Isp            m2
+
+
+
+
+                                                    23
+Micro Launcher: Ascent Trajectory
+         Optimisation
+
+
+
+
+                  24
+Optimised Altitude and Velocity
+           Profiles
+
+
+
+
+                 25
+Optimized Pitch and Yaw Profiles:
+       Atmospheric Phase
+
+
+
+
+                  26
+Appendix A: Direct and Indirect Methods Example
+ Example:
+
+
+
+
+                         27
+Appendix A: Direct and Indirect Methods Example
+ Example: Indirect method
+
+
+
+
+                            28
+Appendix A: Direct and Indirect Methods Example
+ Example: Direct method (with 4 nodes), from N=0 to N=3
+
+
+
+
+                      0
+
+
+
+
+                                            29
+Appendix A: Direct and Indirect Methods Example
+ Example: Direct method (with N=4)
+
+
+
+
+                                     30
+       Annex B: Gravity Gradient Expression
+
+
+
+
+             Derivative of
+             a product
+
+
+
+
+Chain rule
+
+
+
+
+             We know this
+
+
+
+
+                             31
+Annex B: Gravity Gradient Expression
+
+
+
+
+                    32
+Annex C: Derivative of a vector function wrt to a vector
+
+
+
+
+                              33
+Annex C: Derivative of a vector function wrt to a vector
+
+
+
+
+                          =??
+
+
+
+
+                                34
+Annex C: Derivative of a vector function wrt to a vector
+
+
+
+
+                              35
+Annex D: Pontryagin Principle
+
+
+
+
+                36
+Annex D: Pontryagin Principle
+
+
+
+
+                37
+       Annex D: Pontryagin Principle
+Conclusion: The definition of the Hamiltonian needs always to be done together with
+the adjoint equation of the co-state dynamics and to the final transversality condition!!
+(They are not independent)
+
+
+ Hamiltonian definition:
+
+
+ Co-state dynamics condition:
+
+
+ Final transversality condition:
+
+
+
+
+                                                38
+

@@ -14,7 +14,8 @@ Esquema: entradas ΔV_TOT, m_pay, ε_i, c_i → bloque *Design Problem* → sali
 - Libertad: puedes usar **2 o 3 etapas, "tantas como quieras"**; recomienda probar con 1 etapa para ver lo pesado que queda, y hacer un trade-off complejidad vs. rendimiento.
 - Busca valores **realistas** de Isp y ε (puedes poner lo que quieras pero justificado). Elige tú altura y masa de payload.
 - **Justifica y motiva tu solución**: no hace falta explicar cada paso de la fórmula, pero demuestra que sabes lo que haces.
-- Entrega: "para el final de la semana". Grupos: avisar al profesor con los grupos hechos (se recomienda en persona/grupo; también individual posible). El profesor abrirá un Excel para apuntar grupos. **Fecha/formato exacto de entrega no está en el audio** → confirmar.
+- **ACTUALIZADO (PDF `slides/Assignment 1 & 2`):** entrega **16 dic 23:59**, máx. **10 págs.**, código MATLAB aparte, parejas (entrega una sola persona). **No hace falta análisis de sensibilidad** (dicho en tutoría). Detalles en `06_assignment2_trayectoria.md`.
+- (Antiguo) Entrega: "para el final de la semana". Grupos: avisar al profesor con los grupos hechos (se recomienda en persona/grupo; también individual posible). El profesor abrirá un Excel para apuntar grupos. **Fecha/formato exacto de entrega no está en el audio** → confirmar.
 - Usar **MATLAB `fzero`** para el multiplicador de Lagrange.
 
 ## Método (Design Problem)
