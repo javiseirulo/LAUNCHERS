@@ -47,7 +47,7 @@ Al final se comprueba si las pérdidas de 1.8 km/s que supusimos en el Assignmen
 
 Carga útil 1000 kg, órbita circular de 300 km, ΔV total 9526 m/s. La Isp se mantiene igual que en el A1 (`R2 01:09`).
 
-> ⚠️ **El informe que hay en `LAB1/report` usa Isp₂ = 340 s y GLOM = 48.3 t; el código usa 344 s y 46.9 t.** Hay que decidir cuál vale (pregunta 1).
+Coincide con el informe entregado (`LAB1/deliverable`, Tablas 2 y 4).
 
 ### 2.2 Motor
 
@@ -68,7 +68,8 @@ El empuje debe salir de un motor real de tamaño parecido y se toma constante (`
 | $C_D$ | 0.3 constante | **[NUESTRO]** falta buscar fuente |
 | $\rho_0$, $H$ | 1.225 kg/m³, 7.2 km | **[NUESTRO]** la fórmula sí es de `T6 s10`; falta fuente de los números |
 | $q_{max}$ admisible | Comparar con un lanzador real | **[NUESTRO]** falta fuente |
-| Lugar de lanzamiento | Pregunta 2 | **[NUESTRO]** |
+| Lugar de lanzamiento | Kourou, 5.2° N | **[NUESTRO]** decidido; falta citar la latitud |
+| Órbita final | Circular, 300 km (del A1), inclinación ≈ 5.2° (propuesta) | La inclinación sale de lanzar hacia el Este, como en `T6 s8b` |
 
 ---
 
@@ -217,9 +218,12 @@ Con la etapa 2 actual el propulsante dura 190 s, así que el guess tiene que ser
 
 ---
 
-## 9. Preguntas antes de empezar
+## 9. Decisiones
 
-1. **¿Qué versión del Assignment 1 entregasteis:** Isp₂ = 340 s (48.3 t) o 344 s (46.9 t)? El A2 debe partir de la entregada.
-2. **¿Desde dónde lanzamos?** Propongo **Kourou (5.2° N)**. El kick del profesor va hacia el Este, así que la inclinación sale igual a la latitud, y cerca del ecuador se aprovecha más la rotación.
-3. **¿Función objetivo?** Propongo $t_{burn1}+t_{burn2}$, enseñando antes la versión literal (sección 5).
-4. **¿Commits?** Propongo una rama `lab2`, un commit por paso, solo con archivos de `LAB2/`, y hacer push cuando tú me digas. En LAB1 y `context/` hay cambios sin commitear que no tocaría.
+| Tema | Estado |
+|---|---|
+| Versión del A1 | La entregada: Isp₂ = 344 s, GLOM = 46.9 t |
+| Lanzamiento | Kourou |
+| Commits | Rama `lab2`, un commit por paso, solo `LAB2/`; push cuando Javi lo diga |
+| Inclinación | **Pendiente de confirmar.** Propuesta: ≈ 5.2°, lanzando hacia el Este |
+| Función objetivo | **Pendiente de confirmar.** Propuesta: $t_{burn1}+t_{burn2}$ (sección 5) |
