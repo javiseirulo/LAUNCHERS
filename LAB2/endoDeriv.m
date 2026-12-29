@@ -1,7 +1,6 @@
 function deriv = endoDeriv(~, state, T_vac, Ae, mdot, phase)
 % Derivatives of the endoatmospheric flight, state = [r; v; m] in the inertial frame. 
 % phase = 1 - the vertical,  phase = 2 - gravity turn.
-% During the stage separation no engine is on, so T_vac, Ae and mdot are 0.
 
 global mu_earth R_earth omega_earth Cd S_ref
 
@@ -12,8 +11,7 @@ m = state(7);                        % [kg]
 % Velocity relative to the atmosphere, which rotates with the Earth.
 v_rel = v - cross(omega_earth, r);   % [m/s]
 
-% Standard atmosphere. Real altitude, and the geopotential one that atmosisa
-% asks for (it assumes constant gravity).
+% Standard atmosphere. 
 h    = norm(r) - R_earth;            % [m]
 h_gp = R_earth*h/(R_earth + h);      % [m] atmosisa uses geopotential altitude
 if h_gp < 84852 %limit of atmosisa model
