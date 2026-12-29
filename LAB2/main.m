@@ -7,21 +7,21 @@ clc;
 close all;
 format long;
 
-% Constants needed inside the derivative functions. Everything that changes
-% from one phase to another is passed as an input instead.
+% Constants 
 global mu_earth R_earth omega_earth Cd S_ref
 
 %% 1. DATA
-% Physical constants, the same ones used in Assignment 1. The z axis of the
-% inertial frame is the rotation axis of the Earth.
 g0          = 9.80665;               % [m/s^2]
 mu_earth    = 3.986004418e14;        % [m^3/s^2]
 R_earth     = 6378e3;                % [m]
-omega_earth = [0; 0; 7.2921e-5];     % [rad/s]
+omega_earth = [0; 0; 7.2921e-5];     % [rad/s] (The z axis of the inertial frame is the rotation axis of the Earth.)
 
-% Launcher from Assignment 1. The staging function is called again instead of
-% copying the masses, so if the losses turn out to be too low we only have to
-% change them here and run everything again.
+% drag coefficient and reference area.
+Cd    = 0.3;                         % [-]
+S_ref = pi*2.2^2/4;                  % [m^2]
+
+
+% Launcher from Assignment 1. 
 addpath(fullfile(fileparts(mfilename('fullpath')), '..', 'LAB1'));
 h_orbit = 300e3;                     % [m]
 m_pay   = 1000;                      % [kg]
@@ -30,23 +30,22 @@ Isp     = [300 344];                 % [s]
 epsilon = [0.075 0.10];              % [-]
 
 DeltaV_tot = sqrt(mu_earth/(R_earth + h_orbit)) + losses;
-sizing     = CalculateDesignProblem(Isp, epsilon, m_pay, 2, DeltaV_tot, g0);
+sizing     = CalculateDesignProblem(Isp, epsilon, m_pay, 2, DeltaV_tot, g0); % recalculated to not need to run assig.1 manually
 M0 = sizing.M0;                      % mass at the ignition of each stage [kg]
 Mp = sizing.Mp;                      % propellant of each stage [kg]
 Ms = sizing.Ms;                      % structure of each stage [kg]
 
-% First stage: nine Aquila engines with the thrust given at sea level. The
-% mass flow is constant and the thrust grows with altitude as the ambient
-% pressure drops, T(h) = T1_vac - pa(h)*Ae1. Both Isp belong to the same nozzle.
-Isp1_sl  = 284;                      % [s]
-Isp1_vac = 315;                      % [s]
+% First stage: nine Aquila engines with the thrust at sea level. Thrust
+% changes with altitude.
+Isp1_sl  = 284;                      % [s] sea level nozzle values
+Isp1_vac = 315;                      % [s] sea level nozzle value (at vacuum)
 p_sl     = 101325;                   % [Pa]
 T1_sl    = 9*75e3;                   % [N]
 mdot1    = T1_sl/(Isp1_sl*g0);       % [kg/s]
 T1_vac   = mdot1*Isp1_vac*g0;        % [N]
 Ae1      = (T1_vac - T1_sl)/p_sl;    % exit area of the nine nozzles [m^2]
 
-% Second stage: one Aquila with the vacuum nozzle and constant thrust.
+% Second stage: one Aquila with the vacuum nozzle and constant thrust (no atm pressure).
 Isp2  = Isp(2);                      % [s]
 T2    = 95e3;                        % [N]
 mdot2 = T2/(Isp2*g0);                % [kg/s]
@@ -54,10 +53,6 @@ mdot2 = T2/(Isp2*g0);                % [kg/s]
 % Time needed to use all the propellant of each stage.
 t_max = [Mp(1)/mdot1, Mp(2)/mdot2];  % [s]
 
-% Aerodynamics: drag coefficient and reference area (2.2 m diameter). The
-% density comes from the standard atmosphere (atmosisa) in the derivatives.
-Cd    = 0.3;                         % [-]
-S_ref = pi*2.2^2/4;                  % [m^2]
 
 fprintf('===== DATA =====\n');
 fprintf('Stage   M0 [kg]   Mp [kg]   Ms [kg]   mdot [kg/s]   t_max [s]\n');
@@ -70,3 +65,24 @@ fprintf('\nStage 1 thrust: %.0f kN at sea level, %.0f kN in vacuum\n', T1_sl/1e3
 fprintf('Stage 1 exit area: %.2f m^2\n', Ae1);
 fprintf('Stage 2 thrust: %.0f kN\n', T2/1e3);
 fprintf('Lift-off T/W: %.2f\n', T1_sl/(M0(1)*g0));
+
+%% 2. INITIAL CONDITIONS
+% starts at rest on the pad in Kourou. The x axis of the inertial
+% frame is taken in the meridian of the launch site at lift-off, so only the
+% latitude is needed. In this frame the pad already moves with the Earth.
+lat = deg2rad(5.26);                 % [rad]
+
+r0 = R_earth*[cos(lat); 0; sin(lat)];   % [m]
+v0 = cross(omega_earth, r0);            % [m/s]
+m0 = M0(1);                             % [kg]
+x0 = [r0; v0; m0];
+
+% Relative velocity, the one used for the drag and the thrust direction.
+% It has to be zero on the pad.
+vrel0 = v0 - cross(omega_earth, r0);    % [m/s]
+
+fprintf('\n===== INITIAL CONDITIONS =====\n');
+fprintf('r0 = [%.1f  %.1f  %.1f] km\n', r0/1e3);
+fprintf('v0 = [%.2f  %.2f  %.2f] m/s\n', v0);
+fprintf('m0 = %.0f kg\n', m0);
+fprintf('Inertial speed: %.1f m/s, relative speed: %.1f m/s\n', norm(v0), norm(vrel0));

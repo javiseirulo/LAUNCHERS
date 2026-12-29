@@ -77,8 +77,8 @@ Hipótesis: tamaño del Aquila con la eficiencia del motor del DLR, que es mucho
 | $C_D$ | 0.3 constante | Fuente: C. Ballard, *Conceptual Lay-out of a Small Launcher*, tesis de máster, 2012, ec. 3.8. La tesis comprobó que subirlo a 0.5 cerca de Mach 1 apenas cambia la trayectoria |
 | Densidad $\rho(h)$ y presión $p_a(h)$ | `atmosisa` hasta su límite; por encima, cero | El límite es 84 852 m geopotenciales, 86.0 km reales. `atmosisa` pide $h_{gp}=R_Eh/(R_E+h)$. Quitar el drag en el límite del modelo: `R3 04:55–05:10`. La exponencial de `T6 s10` queda como comprobación |
 | $q_{max}$ admisible | Comparar con un lanzador real | **[NUESTRO]** falta fuente |
-| Lugar de lanzamiento | Kourou, 5.2° N | **[NUESTRO]** Zona de lanzamiento del CSG. ESA da 5°3′ para Kourou; las rampas están entre 5.2° y 5.3° (The Space Devs, 5.26°) |
-| Órbita final | Circular, 300 km (del A1), inclinación ≈ 5.2° (propuesta) | La inclinación sale de lanzar hacia el Este, como en `T6 s8b` |
+| Lugar de lanzamiento | Kourou, 5.26° N | **[NUESTRO]** Latitud del centro espacial según The Space Devs, elegida por Javi. ESA da 5°3′ para Kourou |
+| Órbita final | Circular, 300 km (del A1), inclinación ≈ 5.3° | La inclinación sale de lanzar hacia el Este, como en `T6 s8b` |
 
 ---
 
@@ -93,7 +93,7 @@ Hipótesis: tamaño del Aquila con la eficiencia del motor del DLR, que es mucho
 | Sin actitud: solo importa la dirección del empuje | `R1 12:19–13:29` |
 | Sin lift | `T5 s5` ("generally neglected") |
 | La etapa 2 vuela casi en vacío: sin término de presión | **[NUESTRO]** |
-| Gravedad central, sin J2. La slide dice que J2 "appears adequate", pero la pizarra usa $-\mu/r^2$ | `T6 s8b`, `A12 p4` |
+| Gravedad central, sin J2. La slide dice que J2 "appears adequate", pero la pizarra usa $-\mu/r^2$. A 300 km es el 0.15 % de la gravedad; con los mismos controles, el apoapsis de la exo cambia 4.6 km (prueba previa) | `T6 s8b`, `A12 p4` |
 | Sin drag en la exo | `A2 23:37`, `T6 s12` |
 | Circularización instantánea | `A1 24:04`, `A2 15:17` |
 
@@ -240,8 +240,9 @@ La separación es igual en los dos: unos 5 s sin empuje, nunca menos de 3 s.
 | Versión del A1 | La entregada: Isp₂ = 344 s, GLOM = 46.9 t |
 | Lanzamiento | Kourou |
 | Commits | Rama `lab2`, un commit por paso, solo `LAB2/`; push cuando Javi lo diga |
-| Inclinación | ≈ 5.2°, lanzando hacia el Este. **Propuesta en uso; Javi puede cambiarla** |
+| Inclinación | ≈ 5.3°, lanzando hacia el Este. La SSO (96.7°) queda como posible comparación al final: llega, pero con unos 290 kg menos de margen |
 | Atmósfera | `atmosisa` hasta su límite (86 km reales), sin drag por encima |
 | Final de la endo | 86 km |
 | Empuje de la etapa 1 | Variable con la altura (sección 2.2). Opcional al final: comparar con empuje constante |
 | Función objetivo | $t_{burn1}+t_{burn2}$, con circularización instantánea (sección 5) |
+| J2 | No se incluye por ahora |
