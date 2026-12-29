@@ -67,13 +67,11 @@ fprintf('Stage 2 thrust: %.0f kN\n', T2/1e3);
 fprintf('Lift-off T/W: %.2f\n', T1_sl/(M0(1)*g0));
 
 %% 2. INITIAL CONDITIONS
-% starts at rest on the pad in Kourou. The x axis of the inertial
-% frame is taken in the meridian of the launch site at lift-off, so only the
-% latitude is needed. In this frame the pad already moves with the Earth.
+% starts on the pad in Kourou. 
 lat = deg2rad(5.26);                 % [rad]
 
 r0 = R_earth*[cos(lat); 0; sin(lat)];   % [m]
-v0 = cross(omega_earth, r0);            % [m/s]
+v0 = cross(omega_earth, r0);            % [m/s] initial velocity is that of the earth
 m0 = M0(1);                             % [kg]
 x0 = [r0; v0; m0];
 
