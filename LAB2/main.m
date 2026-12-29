@@ -84,3 +84,26 @@ fprintf('r0 = [%.1f  %.1f  %.1f] km\n', r0/1e3);
 fprintf('v0 = [%.2f  %.2f  %.2f] m/s\n', v0);
 fprintf('m0 = %.0f kg\n', m0);
 fprintf('Inertial speed: %.1f m/s, relative speed: %.1f m/s\n', norm(v0), norm(vrel0));
+
+%% 3. VERTICAL ASCENT
+% straight up before the kick. 
+t_vr    = 10;                        % [s]
+options = odeset('RelTol', 1e-8, 'AbsTol', 1e-6);
+
+phase = 1;
+[t1, state1] = ode45(@endoDeriv, [0 t_vr], x0, options, T1_vac, Ae1, mdot1, phase);
+
+% State at the end of the vertical rise (vr), where the kick is applied.
+r_vr    = state1(end, 1:3)';                    % [m]
+v_vr    = state1(end, 4:6)';                    % [m/s]
+m_vr    = state1(end, 7);                       % [kg]
+vrel_vr = v_vr - cross(omega_earth, r_vr);      % [m/s]
+
+% The relative velocity should still be radial (pitch of 90 deg).
+pitch_vr = asind(dot(vrel_vr, r_vr)/(norm(vrel_vr)*norm(r_vr)));   % [deg]
+
+fprintf('\n===== VERTICAL ASCENT =====\n');
+fprintf('Duration: %.1f s\n', t_vr);
+fprintf('Altitude: %.1f m\n', norm(r_vr) - R_earth);
+fprintf('Relative speed: %.1f m/s, pitch: %.2f deg\n', norm(vrel_vr), pitch_vr);
+fprintf('Mass: %.0f kg\n', m_vr);
