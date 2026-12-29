@@ -107,3 +107,36 @@ fprintf('Duration: %.1f s\n', t_vr);
 fprintf('Altitude: %.1f m\n', norm(r_vr) - R_earth);
 fprintf('Relative speed: %.1f m/s, pitch: %.2f deg\n', norm(vrel_vr), pitch_vr);
 fprintf('Mass: %.0f kg\n', m_vr);
+
+%% 4. KICK AND GRAVITY TURN
+% pitch over assumed instantaneous: the relative velocity keeps its
+% value and turns the kick angle towards the East.
+chi = deg2rad(2.3);                  % [rad]
+
+r_hat = r_vr/norm(r_vr);
+e_hat = cross(omega_earth, r_vr)/norm(cross(omega_earth, r_vr));
+
+% assume it changes instantáneously (rocket pitches and instantaneously changes direction, without increasing angle of attack9
+vrel_gt = norm(vrel_vr)*(sin(chi)*e_hat + cos(chi)*r_hat);   % [m/s] 
+v_gt    = vrel_gt + cross(omega_earth, r_vr);                % [m/s] back to inertial
+
+
+% Gravity turn until the first stage runs out of propellant. (skipped
+% phases 2 and 3, so that phase 4, which is gravity turn, is now the phase
+% 2 for simplification)
+phase = 2; 
+[t2, state2] = ode45(@endoDeriv, [t_vr t_max(1)], [r_vr; v_gt; m_vr], options, T1_vac, Ae1, mdot1, phase);
+
+%state at the burnout of the first stage.
+r_bo    = state2(end, 1:3)';                    % [m]
+v_bo    = state2(end, 4:6)';                    % [m/s]
+m_bo    = state2(end, 7);                       % [kg]
+vrel_bo = v_bo - cross(omega_earth, r_bo);      % [m/s]
+pitch_bo = asind(dot(vrel_bo, r_bo)/(norm(vrel_bo)*norm(r_bo)));   % [deg]
+
+fprintf('\n===== GRAVITY TURN =====\n');
+fprintf('Kick angle: %.2f deg\n', rad2deg(chi));
+fprintf('Burnout time: %.1f s\n', t2(end));
+fprintf('Altitude: %.1f km\n', (norm(r_bo) - R_earth)/1e3);
+fprintf('Relative speed: %.0f m/s, pitch: %.1f deg\n', norm(vrel_bo), pitch_bo);
+fprintf('Mass: %.0f kg\n', m_bo);
