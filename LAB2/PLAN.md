@@ -163,6 +163,7 @@ Los "five, six seconds" del profesor son una orientación, no un requisito: no a
 |---|---|---|
 | `main.m` | Programa principal, por secciones | Como en LAB1 |
 | `endoDeriv.m` | Derivadas de la endo, según `phase` | `T6 s8b` |
+| `endoEvent.m` | Para `ode45` al llegar a 86 km | **[NUESTRO]** |
 | `exoFlightDeriv.m` | Derivadas de estado y co-estado | `A12 p4` |
 | `objFun.m` | Función objetivo | `A12 p2` |
 | `conFun.m` | Restricciones `[c, ceq]` | `A12 p2–p3`, `A2 03:52` |

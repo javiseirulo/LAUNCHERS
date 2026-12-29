@@ -8,7 +8,7 @@ close all;
 format long;
 
 % Constants 
-global mu_earth R_earth omega_earth Cd S_ref
+global mu_earth R_earth omega_earth Cd S_ref h_endo
 
 %% 1. DATA
 g0          = 9.80665;               % [m/s^2]
@@ -140,3 +140,45 @@ fprintf('Burnout time: %.1f s\n', t2(end));
 fprintf('Altitude: %.1f km\n', (norm(r_bo) - R_earth)/1e3);
 fprintf('Relative speed: %.0f m/s, pitch: %.1f deg\n', norm(vrel_bo), pitch_bo);
 fprintf('Mass: %.0f kg\n', m_bo);
+
+%% 5. STAGE SEPARATION AND END OF THE ENDO
+% thrust and mass flow are zero during the separation, since thrusters are off
+
+t_sep = 5;    % [s]
+[t3, state3] = ode45(@endoDeriv, t_max(1) + [0 t_sep], state2(end,:)', options, 0, 0, 0, phase); % same propagator but thruster with zero thrust and consumption
+
+% The first stage is dropped, (same position and velocity,  mass of only the second stage.)
+state_sep = [state3(end, 1:6)'; M0(2)];
+h_sep     = norm(state_sep(1:3)) - R_earth;     % [m]
+
+% Set endo end to that where the atmosphere model does (86 km)
+% If the first stage did not get there, the second stage needs to finsh the
+% gravity turn in the endospheric region before going to the exo part.
+
+
+h_endo = R_earth*84852/(R_earth - 84852);       % [m]
+
+if h_sep < h_endo
+    options_end = odeset(options, 'Events', @endoEvent);
+    [t4, state4, t_end] = ode45(@endoDeriv, t3(end) + [0 t_max(2)], state_sep, options_end, T2, 0, mdot2, phase);
+    if isempty(t_end)
+        error('The launcher does not reach the end of the atmosphere.');
+    end
+else
+    t4     = t3(end);
+    state4 = state_sep';
+end
+
+% Initial conditions of the exo.
+t0_exo      = t4(end);                          % [s]
+state0      = state4(end, 1:6)';                % [m, m/s]
+initMassExo = state4(end, 7);                   % [kg]
+vrel_exo    = state0(4:6) - cross(omega_earth, state0(1:3));   % [m/s]
+pitch_exo   = asind(dot(vrel_exo, state0(1:3))/(norm(vrel_exo)*norm(state0(1:3))));   % [deg]
+
+fprintf('\n===== SEPARATION AND END OF THE ENDO =====\n');
+fprintf('Altitude after the separation: %.1f km\n', h_sep/1e3);
+fprintf('Second stage burn in the endo: %.1f s\n', t4(end) - t4(1));
+fprintf('End of the endo: %.1f s, %.1f km\n', t0_exo, (norm(state0(1:3)) - R_earth)/1e3);
+fprintf('Relative speed: %.0f m/s, inertial speed: %.0f m/s, pitch: %.1f deg\n', norm(vrel_exo), norm(state0(4:6)), pitch_exo);
+fprintf('Mass: %.0f kg, propellant left: %.0f kg\n', initMassExo, initMassExo - (M0(2) - Mp(2)));
