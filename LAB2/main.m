@@ -35,12 +35,24 @@ M0 = sizing.M0;                      % mass at the ignition of each stage [kg]
 Mp = sizing.Mp;                      % propellant of each stage [kg]
 Ms = sizing.Ms;                      % structure of each stage [kg]
 
-% Thrust of a real engine of this size: nine Aquila engines at sea level in
-% the first stage and one in vacuum in the second. It is taken as constant,
-% and the mass flow comes from T = mdot*Isp*g0.
-Thrust = [9*75e3, 95e3];             % [N]
-mdot   = Thrust ./ (Isp*g0);         % [kg/s]
-t_max  = Mp ./ mdot;                 % time to use all the propellant [s]
+% First stage: nine Aquila engines with the thrust given at sea level. The
+% mass flow is constant and the thrust grows with altitude as the ambient
+% pressure drops, T(h) = T1_vac - pa(h)*Ae1. Both Isp belong to the same nozzle.
+Isp1_sl  = 284;                      % [s]
+Isp1_vac = 315;                      % [s]
+p_sl     = 101325;                   % [Pa]
+T1_sl    = 9*75e3;                   % [N]
+mdot1    = T1_sl/(Isp1_sl*g0);       % [kg/s]
+T1_vac   = mdot1*Isp1_vac*g0;        % [N]
+Ae1      = (T1_vac - T1_sl)/p_sl;    % exit area of the nine nozzles [m^2]
+
+% Second stage: one Aquila with the vacuum nozzle and constant thrust.
+Isp2  = Isp(2);                      % [s]
+T2    = 95e3;                        % [N]
+mdot2 = T2/(Isp2*g0);                % [kg/s]
+
+% Time needed to use all the propellant of each stage.
+t_max = [Mp(1)/mdot1, Mp(2)/mdot2];  % [s]
 
 % Aerodynamics: drag coefficient and reference area (2.2 m diameter). The
 % density comes from the standard atmosphere (atmosisa) in the derivatives.
@@ -48,8 +60,13 @@ Cd    = 0.3;                         % [-]
 S_ref = pi*2.2^2/4;                  % [m^2]
 
 fprintf('===== DATA =====\n');
-fprintf('Stage   M0 [kg]   Mp [kg]   Ms [kg]   T [kN]   mdot [kg/s]   t_max [s]   T/W\n');
+fprintf('Stage   M0 [kg]   Mp [kg]   Ms [kg]   mdot [kg/s]   t_max [s]\n');
+mdot = [mdot1, mdot2];
 for k = 1:2
-    fprintf('%3d   %9.0f %9.0f %9.0f %8.0f %13.1f %11.1f %5.2f\n', k, M0(k), ...
-            Mp(k), Ms(k), Thrust(k)/1e3, mdot(k), t_max(k), Thrust(k)/(M0(k)*g0));
+    fprintf('%3d   %9.0f %9.0f %9.0f %13.1f %11.1f\n', ...
+            k, M0(k), Mp(k), Ms(k), mdot(k), t_max(k));
 end
+fprintf('\nStage 1 thrust: %.0f kN at sea level, %.0f kN in vacuum\n', T1_sl/1e3, T1_vac/1e3);
+fprintf('Stage 1 exit area: %.2f m^2\n', Ae1);
+fprintf('Stage 2 thrust: %.0f kN\n', T2/1e3);
+fprintf('Lift-off T/W: %.2f\n', T1_sl/(M0(1)*g0));

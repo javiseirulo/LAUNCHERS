@@ -45,20 +45,29 @@ Al final se comprueba si las pérdidas de 1.8 km/s que supusimos en el Assignmen
 | Estructura (kg) | 2 992 | 596 |
 | Isp (s) | 300 | 344 |
 
-Carga útil 1000 kg, órbita circular de 300 km, ΔV total 9526 m/s. La Isp se mantiene igual que en el A1 (`R2 01:09`).
+Carga útil 1000 kg, órbita circular de 300 km, ΔV total 9526 m/s. El dimensionado usa una Isp constante por etapa, porque el reparto óptimo trabaja con $c_k=I_{sp,k}\,g_0$. En el A2 la de la etapa 1 pasa a variar con la altura (`R3 03:43`); 300 s es la media de sus dos valores.
 
 Coincide con el informe entregado (`LAB1/deliverable`, Tablas 2 y 4).
 
 ### 2.2 Motor
 
-El empuje debe salir de un motor real de tamaño parecido y se toma constante (`R2 01:28–02:11`). En el A1 elegimos el Aquila (`LAB1/decisiones_diseno.md`, sección 4):
+El empuje sale de un motor real de tamaño parecido, el Aquila, con $\dot m$ constante (`R2 01:28–02:11`).
 
-| | Motores | Empuje | $\dot m=T/(I_{sp}g_0)$ | Tiempo hasta agotar |
-|---|---|---|---|---|
-| Etapa 1 | 9 | 675 kN (nivel del mar) | 229 kg/s | 161 s |
-| Etapa 2 | 1 | 95 kN (vacío) | 28.2 kg/s | 190 s |
+**Etapa 1: el empuje crece con la altura.** De $F=\dot m v_e+(p_e-p_a)A_e$ (`T5 s6`), con $T_{vac}=\dot m v_e+p_eA_e$:
 
-**[NUESTRO]** Usar el empuje a nivel del mar en toda la etapa 1. Es conservador, porque en altura daría hasta 855 kN.
+$$T(h)=T_{1,vac}-p_a(h)\,A_{e1}\qquad \dot m_1=\frac{T_{1,sl}}{I_{sp1,sl}\,g_0}\qquad T_{1,vac}=\dot m_1I_{sp1,vac}\,g_0\qquad A_{e1}=\frac{T_{1,vac}-T_{1,sl}}{p_{sl}}$$
+
+| Dato | Valor | De dónde sale |
+|---|---|---|
+| $T_{1,sl}$ | 9 × 75 = 675 kN | Oficial, press kit de Isar (ref. [13] del A1) |
+| $I_{sp1,sl}$, $I_{sp1,vac}$ | 284 s, 315 s | DLR, misma tobera a nivel del mar y en vacío (ref. [20] del A1) |
+| $\dot m_1$ | 242.4 kg/s, dura 152.3 s | Calculado |
+| $T_{1,vac}$ | 749 kN | **[NUESTRO]** estimado, no es un dato del Aquila |
+| $A_{e1}$ | 0.73 m² en total | **[NUESTRO]** estimado, no es un dato del Aquila |
+
+Hipótesis: tamaño del Aquila con la eficiencia del motor del DLR, que es mucho más grande.
+
+**Etapa 2: constante.** $T_2=95$ kN e $I_{sp2}=344$ s, con otra tobera. $\dot m_2=28.2$ kg/s, dura 190.3 s.
 
 ### 2.3 Lo que las slides no dan
 
@@ -66,9 +75,9 @@ El empuje debe salir de un motor real de tamaño parecido y se toma constante (`
 |---|---|---|
 | Diámetro → área $S$ | 2.2 m → 3.80 m² | Del A1 |
 | $C_D$ | 0.3 constante | Fuente: C. Ballard, *Conceptual Lay-out of a Small Launcher*, tesis de máster, 2012, ec. 3.8. La tesis comprobó que subirlo a 0.5 cerca de Mach 1 apenas cambia la trayectoria |
-| Densidad $\rho(h)$ | `atmosisa` hasta 80 km; por encima, sin drag | Atmósfera estándar de MATLAB. Quitar el drag desde 80 km: `R3 05:08`. La exponencial de `T6 s10` queda como comprobación |
+| Densidad $\rho(h)$ y presión $p_a(h)$ | `atmosisa` hasta su límite; por encima, cero | El límite es 84 852 m geopotenciales, 86.0 km reales. `atmosisa` pide $h_{gp}=R_Eh/(R_E+h)$. Quitar el drag en el límite del modelo: `R3 04:55–05:10`. La exponencial de `T6 s10` queda como comprobación |
 | $q_{max}$ admisible | Comparar con un lanzador real | **[NUESTRO]** falta fuente |
-| Lugar de lanzamiento | Kourou, 5.2° N | **[NUESTRO]** decidido; falta citar la latitud |
+| Lugar de lanzamiento | Kourou, 5.2° N | **[NUESTRO]** Zona de lanzamiento del CSG. ESA da 5°3′ para Kourou; las rampas están entre 5.2° y 5.3° (The Space Devs, 5.26°) |
 | Órbita final | Circular, 300 km (del A1), inclinación ≈ 5.2° (propuesta) | La inclinación sale de lanzar hacia el Este, como en `T6 s8b` |
 
 ---
@@ -80,10 +89,10 @@ El empuje debe salir de un motor real de tamaño parecido y se toma constante (`
 | Sistema inercial (ECI), con $z$ en el eje de rotación de la Tierra: $\vec\omega_E=[0,0,7.2921\cdot10^{-5}]$ rad/s | `T6 s9b`, `T5 s7`, `R2 00:22` |
 | Velocidad relativa $\vec v_r=\vec v-\vec\omega_E\times\vec r$ para el drag y para dirigir el empuje | `T5 s7` (tu nota), `R2 00:00–00:13` |
 | Kick y pitch constante instantáneos: de pitch 90° se pasa directamente al gravity turn | `T6 s9`, `R1 03:09–04:54` |
-| Empuje constante | `R2 02:04–02:11` |
+| $\dot m$ constante en las dos etapas; empuje variable con la altura en la etapa 1 y constante en la 2 | `R2 02:04–02:11`, `R3 03:43`, `T5 s6` |
 | Sin actitud: solo importa la dirección del empuje | `R1 12:19–13:29` |
 | Sin lift | `T5 s5` ("generally neglected") |
-| Tobera adaptada, sin término de presión | `T5 s5` |
+| La etapa 2 vuela casi en vacío: sin término de presión | **[NUESTRO]** |
 | Gravedad central, sin J2. La slide dice que J2 "appears adequate", pero la pizarra usa $-\mu/r^2$ | `T6 s8b`, `A12 p4` |
 | Sin drag en la exo | `A2 23:37`, `T6 s12` |
 | Circularización instantánea | `A1 24:04`, `A2 15:17` |
@@ -94,7 +103,7 @@ El empuje debe salir de un motor real de tamaño parecido y se toma constante (`
 
 **Endo** (`T5 s7`, `T6 s8b`, `T6 s9b`)
 
-$$\dot{\vec r}=\vec v\qquad \dot{\vec v}=-\frac{\mu}{r^3}\vec r+\frac{\dot m I_{sp}g_0}{m}\hat u-\frac{\rho S C_D v_r}{2m}\vec v_r\qquad \dot m=-\frac{T}{I_{sp}g_0}$$
+$$\dot{\vec r}=\vec v\qquad \dot{\vec v}=-\frac{\mu}{r^3}\vec r+\frac{T(h)}{m}\hat u-\frac{\rho S C_D v_r}{2m}\vec v_r\qquad \dot m=-\dot m_k$$
 
 $$\text{phase 1: }\hat u=\hat r\qquad\qquad \text{phase 2: }\hat u=\hat v_r\qquad\qquad \rho=\rho(h)\ \text{de atmosisa}$$
 
@@ -133,17 +142,16 @@ $$\Delta v_{circ}=\sqrt{\frac{\mu}{r_a}}-\sqrt{\mu\Big(\frac{2}{r_a}-\frac1a\Big
 
 con $m_1$ la masa al acabar el primer encendido.
 
-Prueba previa en MATLAB, fuera del repo (vertical 10 s, `atmosisa`, empuje constante). Números preliminares:
+Prueba previa en MATLAB, fuera del repo (vertical 10 s, empuje variable, endo hasta 86 km). Números preliminares:
 
-| Kick | Altura al acabar la endo | $t_{burn1}$ | $t_{burn2}$ | Propulsante que sobra |
-|---|---|---|---|---|
-| 1.5° | 94 km | 141.3 s | 37.7 s | 319 kg |
-| 1.6° | 88 km | 164.1 s | 13.4 s | 362 kg |
-| **1.7°** | **81 km** | **171.7 s** | **4.5 s** | **399 kg** |
-| 1.8° | 75 km | 173.4 s | 1.5 s | 433 kg |
-| 2.0° | 63 km | 170.8 s | 2.3 s | 485 kg |
+| Kick | Altura tras la separación | Endo con la etapa 2 | $t_{burn1}$ | $t_{burn2}$ | Propulsante que sobra |
+|---|---|---|---|---|---|
+| 2.0° | 90 km | no hace falta | 125.8 s | 48.3 s | 456 kg |
+| 2.2° | 79 km | 6.4 s | 153.8 s | 11.7 s | 518 kg |
+| 2.3° | 74 km | 13.0 s | 152.5 s | 5.6 s | 543 kg |
+| 2.4° | 69 km | 21.8 s | 145.8 s | 2.7 s | 565 kg |
 
-Que $t_{burn2}$ salga pequeño depende del kick. Con 1.7° se cumplen a la vez los 80 km de la endo y los "five, six seconds" del profesor. Al final siempre se comprueba $t_{burn2}$.
+Los "five, six seconds" del profesor son una orientación, no un requisito: no aparecen en el código. Al final se mira $t_{burn2}$ y se comenta si es corto frente a la órbita, que es lo que justifica tratarlo como instantáneo.
 
 ---
 
@@ -183,8 +191,8 @@ Cada paso: te explico qué vamos a hacer y con qué slide → lo programo → lo
 | **3. `endoDeriv`** | Derivadas con drag y `phase` | `T5 s7`, `T6 s8b`, `s9b`, `s10` | Sin empuje ni drag, la energía se conserva |
 | **4. Subida vertical** | `ode45` con `phase = 1` unos 10 s | `T6 s8` | Sube recto y la masa baja a $\dot m$ constante |
 | **5. Kick y gravity turn** | Giro instantáneo y `ode45` con `phase = 2` hasta agotar la etapa 1 | `T6 s8b`, `R1 05:00–11:30` | $\gamma$ baja sola desde $90°-\chi$ |
-| **6. Separación** | 5 s sin empuje y masa = etapa 2 + carga | `A12 p2`, `A1 09:01–11:59` | La masa pasa a 6 956 kg |
-| **7. Ajuste de la endo** | Bucle sobre tiempo vertical y kick | `A1 13:29`, `T6 s9b`, `T6 s11` | Llega a 80 km o más; pico de $q$ y su instante frente a T0+60–80 s (`T6 s9`) |
+| **6. Separación y final de la endo** | 5 s sin empuje y masa = etapa 2 + carga. Si aún no se ha llegado a 86 km, la etapa 2 sigue en `phase = 2` hasta llegar | `A12 p2`, `A1 07:39–12:08` | La masa pasa a 6 956 kg; la exo empieza a 86 km o más |
+| **7. Ajuste de la endo** | Bucle sobre tiempo vertical y kick | `A1 13:29`, `T6 s9b`, `T6 s11` | Llega a 86 km; pico de $q$ y su instante frente a T0+60–80 s (`T6 s9`) |
 | **8. `exoFlightDeriv`** | Estado y co-estado | `A12 p4`, `T6 s21–s22` | Comparar $\nabla\vec g$ con diferencias finitas |
 | **9. `fmincon`** | `objFun`, `conFun`, `rv2ae` y guess inicial | `A12 p2–p3`, `T6 s23` | $r_a=r_{final}$; mismo resultado desde varios guess |
 | **10. Repropagar** | `ode45` con `Xopt`, fuera de `fmincon` | `A2 09:03–14:29` | Coincide con lo que vio `conFun` |
@@ -199,13 +207,17 @@ $$t_{burn}=200\text{ s}\qquad \vec p_{v0}=\vec v_r\qquad \vec p_{r0}=\frac{\hat 
 
 Con la etapa 2 actual el propulsante dura 190 s, así que el guess tiene que ser algo menor de 200 s. Lo permite: "you can tune it a little bit" (`A1 39:51`). En la exo conviene normalizar variables (`R1 01:45–01:58`).
 
-**Un detalle del paso 5.** En la prueba, muchas combinaciones pasan de 80 km antes de agotar la etapa 1. Seguiríamos quemándola y separaríamos después, que el profesor permite: "whenever you have finished the atmospheric flight or after" (`A1 10:01`).
+**Final de la endo** (`A1 07:39–12:08`). Acaba a 86 km, dentro de los 80–100 km del profesor y donde termina `atmosisa`. Hay dos casos:
+
+1. La etapa 1 llega a 86 km: se sigue quemando y se separa después ("whenever you have finished the atmospheric flight or after", `A1 10:01`).
+2. Se agota antes: se separa, y la etapa 2 termina la endo.
+
+La separación es igual en los dos: unos 5 s sin empuje, nunca menos de 3 s.
 
 ### Lo que ya se ve en la prueba
 
-- Con 10 s de vertical, el kick útil está en torno a **1.5°–1.7°** si queremos acabar la endo por encima de 80 km, dentro del "<2–3°" de `T6 s8`. Por debajo sube demasiado; por encima se queda bajo o cae.
-- La etapa 1 acaba a unos 81–94 km y 3.8 km/s inerciales.
-- Con esos kicks sobran unos **300–400 kg** de propulsante. Las pérdidas supuestas bastarían, y no haría falta redimensionar. En parte es por la rotación de la Tierra, que en el A1 no contamos.
+- Con 10 s de vertical, el kick útil está en torno a **2.2°–2.4°**, dentro del "<2–3°" de `T6 s8`. Por debajo sube demasiado; a partir de 2.7° no llega a 86 km.
+- Con esos kicks sobran unos **500 kg** de propulsante. Las pérdidas supuestas bastarían, y no haría falta redimensionar. En parte es por la rotación de la Tierra, que en el A1 no contamos, y porque la Isp media de la etapa 1 en vuelo sale unos 306 s en vez de 300 s.
 
 ---
 
@@ -229,6 +241,7 @@ Con la etapa 2 actual el propulsante dura 190 s, así que el guess tiene que ser
 | Lanzamiento | Kourou |
 | Commits | Rama `lab2`, un commit por paso, solo `LAB2/`; push cuando Javi lo diga |
 | Inclinación | ≈ 5.2°, lanzando hacia el Este. **Propuesta en uso; Javi puede cambiarla** |
-| Atmósfera | `atmosisa` hasta 80 km, sin drag por encima |
-| Empuje de la etapa 1 | Constante (tobera adaptada, `T5 s5`). Opcional al final: comparar con $T=T_{vac}-p_aA_e$ (`T5 s6`) |
+| Atmósfera | `atmosisa` hasta su límite (86 km reales), sin drag por encima |
+| Final de la endo | 86 km |
+| Empuje de la etapa 1 | Variable con la altura (sección 2.2). Opcional al final: comparar con empuje constante |
 | Función objetivo | $t_{burn1}+t_{burn2}$, con circularización instantánea (sección 5) |
