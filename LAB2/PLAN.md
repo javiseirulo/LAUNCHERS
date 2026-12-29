@@ -65,8 +65,8 @@ El empuje debe salir de un motor real de tamaño parecido y se toma constante (`
 | Dato | Propuesta | Estado |
 |---|---|---|
 | Diámetro → área $S$ | 2.2 m → 3.80 m² | Del A1 |
-| $C_D$ | 0.3 constante | **[NUESTRO]** falta buscar fuente |
-| $\rho_0$, $H$ | 1.225 kg/m³, 7.2 km | **[NUESTRO]** la fórmula sí es de `T6 s10`; falta fuente de los números |
+| $C_D$ | 0.3 constante | Fuente: C. Ballard, *Conceptual Lay-out of a Small Launcher*, tesis de máster, 2012, ec. 3.8. La tesis comprobó que subirlo a 0.5 cerca de Mach 1 apenas cambia la trayectoria |
+| Densidad $\rho(h)$ | `atmosisa` hasta 80 km; por encima, sin drag | Atmósfera estándar de MATLAB. Quitar el drag desde 80 km: `R3 05:08`. La exponencial de `T6 s10` queda como comprobación |
 | $q_{max}$ admisible | Comparar con un lanzador real | **[NUESTRO]** falta fuente |
 | Lugar de lanzamiento | Kourou, 5.2° N | **[NUESTRO]** decidido; falta citar la latitud |
 | Órbita final | Circular, 300 km (del A1), inclinación ≈ 5.2° (propuesta) | La inclinación sale de lanzar hacia el Este, como en `T6 s8b` |
@@ -96,7 +96,7 @@ El empuje debe salir de un motor real de tamaño parecido y se toma constante (`
 
 $$\dot{\vec r}=\vec v\qquad \dot{\vec v}=-\frac{\mu}{r^3}\vec r+\frac{\dot m I_{sp}g_0}{m}\hat u-\frac{\rho S C_D v_r}{2m}\vec v_r\qquad \dot m=-\frac{T}{I_{sp}g_0}$$
 
-$$\text{phase 1: }\hat u=\hat r\qquad\qquad \text{phase 2: }\hat u=\hat v_r\qquad\qquad \rho=\rho_0e^{-h/H}\ (\text{T6 s10})$$
+$$\text{phase 1: }\hat u=\hat r\qquad\qquad \text{phase 2: }\hat u=\hat v_r\qquad\qquad \rho=\rho(h)\ \text{de atmosisa}$$
 
 **Kick** (`T6 s8b`, `R1 07:06–09:41`)
 
@@ -123,24 +123,27 @@ $$\Delta v_{TOT}=v_f+\int\frac Dm\,dt+\int g\sin\gamma\,dt$$
 
 ---
 
-## 5. Problema encontrado: qué minimizar
+## 5. Qué minimizar
 
-El profesor propone minimizar **solo $t_{burn1}$**, con la restricción $r_a=r_{final}$, porque la circularización dura "five, six seconds" y se desprecia (`A1 24:17–25:14`, `A12 p2`).
+**Función objetivo:** $t_{burn,tot}=t_{burn1}+t_{burn2}$. Es la primera que escribe el profesor en la pizarra (`A12 p2`, `A1 24:29`). Equivale a su otra opción, minimizar $1/m_f$ (`A1 25:14`), porque $m_f=m_0-\dot m\,t_{burn,tot}$.
 
-He hecho una prueba rápida en Python, fuera del repo, con nuestro cohete (vertical 10 s, Kourou). **Son números preliminares:**
+**La circularización es instantánea** (`A1 24:04–24:29`, `A2 15:17`): no se integra. Se calcula en el apoapsis, y de ahí sale $t_{burn2}$ **[NUESTRO: Tsiolkovsky, como en el A1]**:
 
-| Kick | Qué minimiza | $t_{burn1}$ | Periapsis | ΔV circularización | Dura | Propulsante usado (de 5360 kg) |
-|---|---|---|---|---|---|---|
-| 1.8° | $t_{burn1}$ | 64 s | −5494 km | 3989 m/s | 127 s | 5374 ❌ |
-| 1.8° | $t_{burn1}+t_{burn2}$ | 173 s | −42 km | 102 m/s | 2 s | 4930 ✅ |
-| 2.0° | $t_{burn1}$ | 107 s | −5307 km | 3663 m/s | 93 s | 5620 ❌ |
-| 2.0° | $t_{burn1}+t_{burn2}$ | 171 s | 36 km | 78 m/s | 2 s | 4875 ✅ |
+$$\Delta v_{circ}=\sqrt{\frac{\mu}{r_a}}-\sqrt{\mu\Big(\frac{2}{r_a}-\frac1a\Big)}\qquad t_{burn2}=\frac{m_1}{\dot m}\Big(1-e^{-\Delta v_{circ}/(I_{sp}g_0)}\Big)$$
 
-**Por qué pasa:** la restricción solo mira el apoapsis. La forma más corta de alcanzar 300 km de apoapsis es subir casi en vertical y dejar toda la velocidad horizontal para la circularización, que no cuenta en el coste. Entonces ya no es despreciable ni instantánea, y se rompe la hipótesis del propio profesor.
+con $m_1$ la masa al acabar el primer encendido.
 
-**Propuesta:** minimizar $t_{burn,tot}=t_{burn1}+t_{burn2}$. Es la expresión que él escribe en la pizarra **antes** de tachar $t_{burn2}$ (`A12 p2`, `A1 24:29`). Mismas variables, misma restricción y mismo `fmincon`; solo cambia `objFun`. Con ella la circularización sale de unos segundos, como él suponía. $t_{burn2}$ sale de Tsiolkovsky con el ΔV de circularización.
+Prueba previa en MATLAB, fuera del repo (vertical 10 s, `atmosisa`, empuje constante). Números preliminares:
 
-Programaríamos primero la versión literal, veríamos el fallo en MATLAB y después pasaríamos a la corregida. En el informe es un buen punto para comentar.
+| Kick | Altura al acabar la endo | $t_{burn1}$ | $t_{burn2}$ | Propulsante que sobra |
+|---|---|---|---|---|
+| 1.5° | 94 km | 141.3 s | 37.7 s | 319 kg |
+| 1.6° | 88 km | 164.1 s | 13.4 s | 362 kg |
+| **1.7°** | **81 km** | **171.7 s** | **4.5 s** | **399 kg** |
+| 1.8° | 75 km | 173.4 s | 1.5 s | 433 kg |
+| 2.0° | 63 km | 170.8 s | 2.3 s | 485 kg |
+
+Que $t_{burn2}$ salga pequeño depende del kick. Con 1.7° se cumplen a la vez los 80 km de la endo y los "five, six seconds" del profesor. Al final siempre se comprueba $t_{burn2}$.
 
 ---
 
@@ -163,7 +166,7 @@ Programaríamos primero la versión literal, veríamos el fallo en MATLAB y desp
 - **Unidades SI** en todo el código (m, kg, s, rad), como en LAB1. El profesor pide coherencia (`A1 40:05`).
 - **Estados en columna:** endo `[r; v; m]` (7). Exo `augState = [r; v; pr; pv]` (12), con la masa calculada como `m = m0 - mdot*t` (`A12 p4`).
 - **Variables con sus nombres:** `phase`, `state0`, `initialGuess`, `Xlb`, `Xub`, `Xopt`, `propTime`, `augState`, `tExo`, `stateExo`, `initMassExo`, `mdot`, `rdot`, `vdot`, `prdot`, `pvdot`.
-- **Constantes y datos como `global`**, que es lo que propone (`A1 48:28`, `A2 20:36`).
+- **`global` solo para lo imprescindible**: `mu_earth`, `R_earth`, `omega_earth`, `Cd`, `S_ref`, y en la exo `state0`, `initMassExo` y el empuje, como propone (`A1 48:28`, `A2 20:36`). El resto se pasa como argumento.
 - `phase` se pasa a `ode45` como último argumento, igual que en la pizarra (`T6 s8b`). Comprobado: funciona en tu R2025a.
 - **Comentarios en inglés**, cortos, antes de cada sección: qué se hace y por qué.
 
@@ -200,9 +203,9 @@ Con la etapa 2 actual el propulsante dura 190 s, así que el guess tiene que ser
 
 ### Lo que ya se ve en la prueba
 
-- Con 10 s de vertical, el kick útil está entre **1.5° y 2.2°**, dentro del "<2–3°" de `T6 s8`. Por debajo sube demasiado; por encima se queda bajo o cae.
-- La etapa 1 acaba a unos 65–97 km y 3.8–4.0 km/s inerciales.
-- Con la función objetivo corregida sobran unos **300–500 kg** de propulsante. Las pérdidas supuestas bastarían, y no haría falta redimensionar. En parte es por la rotación de la Tierra, que en el A1 no contamos.
+- Con 10 s de vertical, el kick útil está en torno a **1.5°–1.7°** si queremos acabar la endo por encima de 80 km, dentro del "<2–3°" de `T6 s8`. Por debajo sube demasiado; por encima se queda bajo o cae.
+- La etapa 1 acaba a unos 81–94 km y 3.8 km/s inerciales.
+- Con esos kicks sobran unos **300–400 kg** de propulsante. Las pérdidas supuestas bastarían, y no haría falta redimensionar. En parte es por la rotación de la Tierra, que en el A1 no contamos.
 
 ---
 
@@ -225,5 +228,7 @@ Con la etapa 2 actual el propulsante dura 190 s, así que el guess tiene que ser
 | Versión del A1 | La entregada: Isp₂ = 344 s, GLOM = 46.9 t |
 | Lanzamiento | Kourou |
 | Commits | Rama `lab2`, un commit por paso, solo `LAB2/`; push cuando Javi lo diga |
-| Inclinación | **Pendiente de confirmar.** Propuesta: ≈ 5.2°, lanzando hacia el Este |
-| Función objetivo | **Pendiente de confirmar.** Propuesta: $t_{burn1}+t_{burn2}$ (sección 5) |
+| Inclinación | ≈ 5.2°, lanzando hacia el Este. **Propuesta en uso; Javi puede cambiarla** |
+| Atmósfera | `atmosisa` hasta 80 km, sin drag por encima |
+| Empuje de la etapa 1 | Constante (tobera adaptada, `T5 s5`). Opcional al final: comparar con $T=T_{vac}-p_aA_e$ (`T5 s6`) |
+| Función objetivo | $t_{burn1}+t_{burn2}$, con circularización instantánea (sección 5) |
