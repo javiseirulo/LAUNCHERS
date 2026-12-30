@@ -76,7 +76,7 @@ Hipótesis: tamaño del Aquila con la eficiencia del motor del DLR, que es mucho
 | Diámetro → área $S$ | 2.2 m → 3.80 m² | Del A1 |
 | $C_D$ | 0.3 constante | Fuente: C. Ballard, *Conceptual Lay-out of a Small Launcher*, tesis de máster, 2012, ec. 3.8. La tesis comprobó que subirlo a 0.5 cerca de Mach 1 apenas cambia la trayectoria |
 | Densidad $\rho(h)$ y presión $p_a(h)$ | `atmosisa` hasta su límite; por encima, cero | El límite es 84 852 m geopotenciales, 86.0 km reales. `atmosisa` pide $h_{gp}=R_Eh/(R_E+h)$. Quitar el drag en el límite del modelo: `R3 04:55–05:10`. La exponencial de `T6 s10` queda como comprobación |
-| $q_{max}$ admisible | Comparar con un lanzador real | **[NUESTRO]** falta fuente |
+| $q_{max}$ admisible | 54 kPa, con un 10 % de margen: 48.6 kPa | **[NUESTRO]** Leído de la figura 10 de Federici et al., AAS 19-424 (arXiv 1910.03268), lanzador ligero derivado del Vega. Es de otro cohete, y el 10 % lo elegimos nosotros |
 | Lugar de lanzamiento | Kourou, 5.26° N | **[NUESTRO]** Latitud del centro espacial según The Space Devs, elegida por Javi. ESA da 5°3′ para Kourou |
 | Órbita final | Circular, 300 km (del A1), inclinación ≈ 5.3° | La inclinación sale de lanzar hacia el Este, como en `T6 s8b` |
 
@@ -163,7 +163,8 @@ Los "five, six seconds" del profesor son una orientación, no un requisito: no a
 |---|---|---|
 | `main.m` | Programa principal, por secciones | Como en LAB1 |
 | `endoDeriv.m` | Derivadas de la endo, según `phase` | `T6 s8b` |
-| `endoEvent.m` | Para `ode45` al llegar a 86 km | **[NUESTRO]** |
+| `endoEvent.m` | Para `ode45` al llegar a 86 km, o si el cohete cae al suelo | **[NUESTRO]** |
+| `endoFlight.m` | Simula toda la endo para un tiempo de subida y un kick | **[NUESTRO]** |
 | `exoFlightDeriv.m` | Derivadas de estado y co-estado | `A12 p4` |
 | `objFun.m` | Función objetivo | `A12 p2` |
 | `conFun.m` | Restricciones `[c, ceq]` | `A12 p2–p3`, `A2 03:52` |
@@ -247,3 +248,6 @@ La separación es igual en los dos: unos 5 s sin empuje, nunca menos de 3 s.
 | Empuje de la etapa 1 | Variable con la altura (sección 2.2). Opcional al final: comparar con empuje constante |
 | Función objetivo | $t_{burn1}+t_{burn2}$, con circularización instantánea (sección 5) |
 | J2 | No se incluye por ahora |
+| Kick final | Se busca con la exo hecha: el que más propulsante deja sin pasar de 48.6 kPa, con 10 s de subida. Mientras tanto, 2.3° |
+| Restricción extra en `conFun` | **[NUESTRO]** Tras apagar el motor, el punto más bajo antes del apogeo no puede estar por debajo de 86 km |
+| Otros límites de `T6 s10` | No se imponen: faltan datos. La cofia se comenta en el informe (1135 W/m², manual del Vega C) y su masa no se modela |

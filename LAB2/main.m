@@ -85,100 +85,68 @@ fprintf('v0 = [%.2f  %.2f  %.2f] m/s\n', v0);
 fprintf('m0 = %.0f kg\n', m0);
 fprintf('Inertial speed: %.1f m/s, relative speed: %.1f m/s\n', norm(v0), norm(vrel0));
 
-%% 3. VERTICAL ASCENT
-% straight up before the kick. 
-t_vr    = 10;                        % [s]
-options = odeset('RelTol', 1e-8, 'AbsTol', 1e-6);
+%% 3. TUNING OF THE ENDO
+% Trial and error with the two parameters of the endo: duration of the vertical
+% ascent and kick angle. It takes some time, set to false to skip it.
+tune_endo = true;
 
-phase = 1;
-[t1, state1] = ode45(@endoDeriv, [0 t_vr], x0, options, T1_vac, Ae1, mdot1, phase);
+if tune_endo
+    t_vr_try = 8:12;                 % [s]
+    chi_try  = 1.6:0.1:3.0;          % [deg]
+    burn_try  = nan(numel(t_vr_try), numel(chi_try));   % second stage burn needed to get to 86 km [s]
+    q_max_try = burn_try;                               % peak of dynamic pressure [kPa]
 
-% State at the end of the vertical rise (vr), where the kick is applied.
-r_vr    = state1(end, 1:3)';                    % [m]
-v_vr    = state1(end, 4:6)';                    % [m/s]
-m_vr    = state1(end, 7);                       % [kg]
-vrel_vr = v_vr - cross(omega_earth, r_vr);      % [m/s]
-
-% The relative velocity should still be radial (pitch of 90 deg).
-pitch_vr = asind(dot(vrel_vr, r_vr)/(norm(vrel_vr)*norm(r_vr)));   % [deg]
-
-fprintf('\n===== VERTICAL ASCENT =====\n');
-fprintf('Duration: %.1f s\n', t_vr);
-fprintf('Altitude: %.1f m\n', norm(r_vr) - R_earth);
-fprintf('Relative speed: %.1f m/s, pitch: %.2f deg\n', norm(vrel_vr), pitch_vr);
-fprintf('Mass: %.0f kg\n', m_vr);
-
-%% 4. KICK AND GRAVITY TURN
-% pitch over assumed instantaneous: the relative velocity keeps its
-% value and turns the kick angle towards the East.
-chi = deg2rad(2.3);                  % [rad]
-
-r_hat = r_vr/norm(r_vr);
-e_hat = cross(omega_earth, r_vr)/norm(cross(omega_earth, r_vr));
-
-% assume it changes instantáneously (rocket pitches and instantaneously changes direction, without increasing angle of attack9
-vrel_gt = norm(vrel_vr)*(sin(chi)*e_hat + cos(chi)*r_hat);   % [m/s] 
-v_gt    = vrel_gt + cross(omega_earth, r_vr);                % [m/s] back to inertial
-
-
-% Gravity turn until the first stage runs out of propellant. (skipped
-% phases 2 and 3, so that phase 4, which is gravity turn, is now the phase
-% 2 for simplification)
-phase = 2; 
-[t2, state2] = ode45(@endoDeriv, [t_vr t_max(1)], [r_vr; v_gt; m_vr], options, T1_vac, Ae1, mdot1, phase);
-
-%state at the burnout of the first stage.
-r_bo    = state2(end, 1:3)';                    % [m]
-v_bo    = state2(end, 4:6)';                    % [m/s]
-m_bo    = state2(end, 7);                       % [kg]
-vrel_bo = v_bo - cross(omega_earth, r_bo);      % [m/s]
-pitch_bo = asind(dot(vrel_bo, r_bo)/(norm(vrel_bo)*norm(r_bo)));   % [deg]
-
-fprintf('\n===== GRAVITY TURN =====\n');
-fprintf('Kick angle: %.2f deg\n', rad2deg(chi));
-fprintf('Burnout time: %.1f s\n', t2(end));
-fprintf('Altitude: %.1f km\n', (norm(r_bo) - R_earth)/1e3);
-fprintf('Relative speed: %.0f m/s, pitch: %.1f deg\n', norm(vrel_bo), pitch_bo);
-fprintf('Mass: %.0f kg\n', m_bo);
-
-%% 5. STAGE SEPARATION AND END OF THE ENDO
-% thrust and mass flow are zero during the separation, since thrusters are off
-
-t_sep = 5;    % [s]
-[t3, state3] = ode45(@endoDeriv, t_max(1) + [0 t_sep], state2(end,:)', options, 0, 0, 0, phase); % same propagator but thruster with zero thrust and consumption
-
-% The first stage is dropped, (same position and velocity,  mass of only the second stage.)
-state_sep = [state3(end, 1:6)'; M0(2)];
-h_sep     = norm(state_sep(1:3)) - R_earth;     % [m]
-
-% Set endo end to that where the atmosphere model does (86 km)
-% If the first stage did not get there, the second stage needs to finsh the
-% gravity turn in the endospheric region before going to the exo part.
-
-
-h_endo = R_earth*84852/(R_earth - 84852);       % [m]
-
-if h_sep < h_endo
-    options_end = odeset(options, 'Events', @endoEvent);
-    [t4, state4, t_end] = ode45(@endoDeriv, t3(end) + [0 t_max(2)], state_sep, options_end, T2, 0, mdot2, phase);
-    if isempty(t_end)
-        error('The launcher does not reach the end of the atmosphere.');
+    for i = 1:numel(t_vr_try)
+        for j = 1:numel(chi_try)
+            endo = endoFlight(t_vr_try(i), deg2rad(chi_try(j)), x0, T1_vac, Ae1, mdot1, T2, mdot2, t_max, M0(2));
+            if ~endo.reached
+                break;               % larger kicks fall back too
+            end
+            burn_try(i, j)  = endo.t(end) - endo.t(endo.last(3));
+            q_max_try(i, j) = max(endo.q)/1e3;
+        end
     end
-else
-    t4     = t3(end);
-    state4 = state_sep';
+
+    % 0 means that the first stage is enough, and "no" that the launcher does not
+    % get to 86 km even with the second stage.
+    fprintf('\n===== TUNING OF THE ENDO =====\n');
+    fprintf('Rows: vertical ascent [s], columns: kick angle [deg]\n');
+    fprintf('\nSecond stage burn needed to reach 86 km [s]\n');
+    fprintf('%6s', ''); fprintf('%6.1f', chi_try); fprintf('\n');
+    for i = 1:numel(t_vr_try)
+        fprintf('%6.2f%s\n', t_vr_try(i), strrep(sprintf('%6.1f', burn_try(i, :)), 'NaN', ' no'));
+    end
+    fprintf('\nMaximum dynamic pressure [kPa]\n');
+    fprintf('%6s', ''); fprintf('%6.1f', chi_try); fprintf('\n');
+    for i = 1:numel(t_vr_try)
+        fprintf('%6.2f%s\n', t_vr_try(i), strrep(sprintf('%6.1f', q_max_try(i, :)), 'NaN', ' no'));
+    end
+end
+
+%% 4. ENDOATMOSPHERIC FLIGHT
+% Combination chosen for now, to be reviewed with the propellant used in the exo.
+t_vr = 10;                           % [s]
+chi  = deg2rad(2.3);                 % [rad]
+
+endo = endoFlight(t_vr, chi, x0, T1_vac, Ae1, mdot1, T2, mdot2, t_max, M0(2));
+if ~endo.reached
+    error('The launcher does not reach the end of the atmosphere.');
 end
 
 % Initial conditions of the exo.
-t0_exo      = t4(end);                          % [s]
-state0      = state4(end, 1:6)';                % [m, m/s]
-initMassExo = state4(end, 7);                   % [kg]
-vrel_exo    = state0(4:6) - cross(omega_earth, state0(1:3));   % [m/s]
-pitch_exo   = asind(dot(vrel_exo, state0(1:3))/(norm(vrel_exo)*norm(state0(1:3))));   % [deg]
+t0_exo      = endo.t(end);                      % [s]
+state0      = endo.state(end, 1:6)';            % [m, m/s]
+initMassExo = endo.state(end, 7);               % [kg]
 
-fprintf('\n===== SEPARATION AND END OF THE ENDO =====\n');
-fprintf('Altitude after the separation: %.1f km\n', h_sep/1e3);
-fprintf('Second stage burn in the endo: %.1f s\n', t4(end) - t4(1));
-fprintf('End of the endo: %.1f s, %.1f km\n', t0_exo, (norm(state0(1:3)) - R_earth)/1e3);
-fprintf('Relative speed: %.0f m/s, inertial speed: %.0f m/s, pitch: %.1f deg\n', norm(vrel_exo), norm(state0(4:6)), pitch_exo);
-fprintf('Mass: %.0f kg, propellant left: %.0f kg\n', initMassExo, initMassExo - (M0(2) - Mp(2)));
+[q_max, i_q] = max(endo.q);
+
+fprintf('\n===== ENDOATMOSPHERIC FLIGHT =====\n');
+fprintf('Vertical ascent: %.1f s, kick angle: %.2f deg\n', t_vr, rad2deg(chi));
+fprintf('%-18s %8s %8s %10s %10s %10s\n', 'End of', 't [s]', 'h [km]', 'vrel [m/s]', 'pitch [deg]', 'm [kg]');
+names = {'Vertical ascent', 'First stage burn', 'Separation', 'Endo'};
+for k = 1:4
+    n = endo.last(k);
+    fprintf('%-18s %8.1f %8.2f %10.0f %10.1f %10.0f\n', names{k}, endo.t(n), endo.h(n)/1e3, endo.vrel(n), endo.pitch(n), endo.state(n, 7));
+end
+fprintf('Maximum dynamic pressure: %.1f kPa at %.1f s\n', q_max/1e3, endo.t(i_q));
+fprintf('Propellant left in the second stage: %.0f kg\n', initMassExo - (M0(2) - Mp(2)));
