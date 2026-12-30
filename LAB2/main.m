@@ -9,6 +9,7 @@ format long;
 
 % Constants 
 global mu_earth R_earth omega_earth Cd S_ref h_endo
+global initMassExo T2 mdot2            % used in the exo
 
 %% 1. DATA
 g0          = 9.80665;               % [m/s^2]
