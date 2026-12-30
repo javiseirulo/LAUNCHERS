@@ -168,7 +168,7 @@ Los "five, six seconds" del profesor son una orientación, no un requisito: no a
 | `exoFlightDeriv.m` | Derivadas de estado y co-estado | `A12 p4` |
 | `objFun.m` | Función objetivo | `A12 p2` |
 | `conFun.m` | Restricciones `[c, ceq]` | `A12 p2–p3`, `A2 03:52` |
-| `rv2ae.m` | De $r$, $v$ a $a$, $e$ | La pide en `A2 02:54–03:19`; el nombre es **[NUESTRO]** |
+| `KeplerianElementsFromPosVel.m` | De $r$, $v$ a $a$, $e$ | La pide en `A2 02:54–03:19`; el nombre es **[NUESTRO]** |
 | `figures/` | Gráficas exportadas | Como en LAB1 |
 
 **Reglas:**
@@ -196,7 +196,7 @@ Cada paso: te explico qué vamos a hacer y con qué slide → lo programo → lo
 | **6. Separación y final de la endo** | 5 s sin empuje y masa = etapa 2 + carga. Si aún no se ha llegado a 86 km, la etapa 2 sigue en `phase = 2` hasta llegar | `A12 p2`, `A1 07:39–12:08` | La masa pasa a 6 956 kg; la exo empieza a 86 km o más |
 | **7. Ajuste de la endo** | Bucle sobre tiempo vertical y kick | `A1 13:29`, `T6 s9b`, `T6 s11` | Llega a 86 km; pico de $q$ y su instante frente a T0+60–80 s (`T6 s9`) |
 | **8. `exoFlightDeriv`** | Estado y co-estado | `A12 p4`, `T6 s21–s22` | Comparar $\nabla\vec g$ con diferencias finitas |
-| **9. `fmincon`** | `objFun`, `conFun`, `rv2ae` y guess inicial | `A12 p2–p3`, `T6 s23` | $r_a=r_{final}$; mismo resultado desde varios guess |
+| **9. `fmincon`** | `objFun`, `conFun`, `KeplerianElementsFromPosVel` y guess inicial | `A12 p2–p3`, `T6 s23` | $r_a=r_{final}$; mismo resultado desde varios guess |
 | **10. Repropagar** | `ode45` con `Xopt`, fuera de `fmincon` | `A2 09:03–14:29` | Coincide con lo que vio `conFun` |
 | **11. Coasting y circularización** | Sin empuje hasta el apoapsis; salto de velocidad | `A2 14:33–16:40`, `A12 p3` | Órbita final circular de 300 km |
 | **12. Masa** | ¿Queda propulsante? | `A12 p4`, `A2 22:09–22:42` | Propulsante restante > 0 |

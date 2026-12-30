@@ -9,7 +9,7 @@ format long;
 
 % Constants 
 global mu_earth R_earth omega_earth Cd S_ref h_endo
-global initMassExo T2 mdot2            % used in the exo
+global initMassExo T2 mdot2 state0 h_orbit            % used in the exo
 
 %% 1. DATA
 g0          = 9.80665;               % [m/s^2]
@@ -151,3 +151,44 @@ for k = 1:4
 end
 fprintf('Maximum dynamic pressure: %.1f kPa at %.1f s\n', q_max/1e3, endo.t(i_q));
 fprintf('Propellant left in the second stage: %.0f kg\n', initMassExo - (M0(2) - Mp(2)));
+
+%% 5. OPTIMISATION OF THE EXO
+
+% Decision variables X = [t_burn1; pr0; pv0]: duration of the first burn and
+% co-states at the beginning of the exo, that give  thrust direction.
+
+
+r_exo = state0(1:3);                                 % [m]
+v_exo = state0(4:6);                                 % [m/s]
+t_left = (initMassExo - (M0(2) - Mp(2)))/mdot2;      % burn time left in the second stage [s]
+
+% Initial guess
+t_burn_guess = 0.9*t_left;                           % [s]
+pv0_guess    = v_exo - cross(omega_earth, r_exo);    % along the relative velocity
+omega_orbit  = cross(r_exo, v_exo)/norm(r_exo)^2;    % [rad/s]
+pr0_guess    = cross(pv0_guess/norm(pv0_guess), omega_orbit);
+pr0_guess    = pr0_guess/norm(pr0_guess);
+initialGuess = [t_burn_guess; pr0_guess; pv0_guess];
+
+Xlb = [1; -inf(6, 1)];
+Xub = [t_left; inf(6, 1)];
+
+% The variables have very different sizes, so fmincon works with X./scale.
+scale   = [100; 1; 1; 1; 1e3; 1e3; 1e3];
+options = optimoptions('fmincon', 'Algorithm', 'sqp', 'Display', 'off');
+[Xopt, t_burn_tot, exitflag] = fmincon(@(X) objFun(X.*scale), initialGuess./scale, ...
+    [], [], [], [], Xlb./scale, Xub./scale, @(X) conFun(X.*scale), options);
+Xopt = Xopt.*scale;
+if exitflag <= 0
+    error('fmincon does not find a solution for the exo.');
+end
+
+t_burn1 = Xopt(1);                                   % [s]
+t_burn2 = t_burn_tot - t_burn1;                      % [s]
+[c, ceq] = conFun(Xopt);
+
+fprintf('\n===== OPTIMISATION OF THE EXO =====\n');
+fprintf('First burn: %.1f s, second burn: %.1f s, available: %.1f s\n', t_burn1, t_burn2, t_left);
+fprintf('Error in the apoapsis: %.3f m\n', abs(ceq)*1e6);
+fprintf('Lowest altitude of the coasting: %.1f km\n', (h_endo - c*1e6)/1e3);
+fprintf('Propellant left after the second burn: %.1f kg\n', mdot2*(t_left - t_burn_tot));
