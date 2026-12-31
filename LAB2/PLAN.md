@@ -1,5 +1,7 @@
 # Plan del Assignment 2: trayectoria de ascenso
 
+**Para escribir el informe, empezad por [GUIA_INFORME.md](GUIA_INFORME.md).** Este documento es el detalle técnico.
+
 **Entrega: 5 de enero, 23:59.** Informe de 20 páginas como máximo, y código de MATLAB aparte.
 
 ## Cómo leer las fuentes
@@ -74,7 +76,7 @@ Hipótesis: tamaño del Aquila con la eficiencia del motor del DLR, que es mucho
 | Dato | Propuesta | Estado |
 |---|---|---|
 | Diámetro → área $S$ | 2.2 m → 3.80 m² | Del A1 |
-| $C_D$ | 0.3 constante | Fuente: C. Ballard, *Conceptual Lay-out of a Small Launcher*, tesis de máster, 2012, ec. 3.8. La tesis comprobó que subirlo a 0.5 cerca de Mach 1 apenas cambia la trayectoria |
+| $C_D$ | 0.3 constante | Fuente: C. Ballard, *Conceptual Lay-out of a Small Launcher*, tesis de máster, 2012, ec. 3.8. La tesis comprobó que subirlo a 0.5 cerca de Mach 1 apenas cambia la trayectoria. En nuestro caso, con 0.5 en todo el vuelo hay que volver a optimizar, y sobran 524 kg en vez de 578 |
 | Densidad $\rho(h)$ y presión $p_a(h)$ | `atmosisa` hasta su límite; por encima, cero | El límite es 84 852 m geopotenciales, 86.0 km reales. `atmosisa` pide $h_{gp}=R_Eh/(R_E+h)$. Quitar el drag en el límite del modelo: `R3 04:55–05:10`. La exponencial de `T6 s10` queda como comprobación |
 | $q_{max}$ admisible | 54/1.1 = 49.1 kPa | **[NUESTRO]** Los 54 kPa se leen de la figura 10 de Federici et al., AAS 19-424 (arXiv 1910.03268), lanzador ligero derivado del Vega: es otro cohete. El 1.1 es el factor a límite elástico para lanzadores de ECSS-E-ST-32-10C, tabla 4-3; es para cargas estructurales y lo aplicamos nosotros a la presión |
 | Lugar de lanzamiento | Kourou, 5.26° N | **[NUESTRO]** Latitud del centro espacial según The Space Devs, elegida por Javi. ESA da 5°3′ para Kourou |
@@ -297,4 +299,4 @@ La separación es igual en los dos: unos 5 s sin empuje, nunca menos de 3 s, y l
 | J2 | No se incluye por ahora |
 | Subida vertical y kick | Los busca `fminsearch`: 9.7 s y 2.31°, con $q_{max}\le$ 49.1 kPa (sección 5) |
 | Restricción extra en `exoConFun` | **[NUESTRO]** Tras apagar el motor, el punto más bajo antes del apogeo no puede estar por debajo de 86 km |
-| Otros límites de `T6 s10` | No se imponen: faltan datos. La cofia se comenta en el informe (1135 W/m², manual del Vega C) y su masa no se modela |
+| Otros límites de `T6 s10` | No se imponen: faltan datos. La cofia se comenta en el informe (1135 W/m², manual del Vega C) y su masa no se modela. La aceleración llega a 7.7 g al final de la etapa 1: hay que decirlo en el informe |
