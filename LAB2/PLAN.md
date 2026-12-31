@@ -23,9 +23,9 @@ El problema se divide en **dos partes independientes** (`A12 p1`, `A1 03:54`):
 
 | | Endo | Exo |
 |---|---|---|
-| Qué es | Simulación en bucle abierto, prueba y error (`A1 13:29`) | Problema de optimización (`A1 13:44`) |
+| Qué es | Simulación en bucle abierto. El profesor la ajusta por prueba y error (`A1 13:29`); nosotros, además, la optimizamos (sección 5) | Problema de optimización (`A1 13:44`) |
 | Qué ajustamos | Tiempo de subida vertical y kick angle (`A12 p2`, `A1 13:20`) | $t_{burn1}$, $\vec p_{r0}$, $\vec p_{v0}$ (`A12 p2`, `A1 33:32`) |
-| Herramienta | `ode45` (`T6 s8b`) | `fmincon` + `ode45` (`A12 p2`) |
+| Herramienta | `ode45` (`T6 s8b`) + `fminsearch` **[NUESTRO]** | `fmincon` + `ode45` (`A12 p2`) |
 | Dirección del empuje | Radial, luego velocidad relativa (`T6 s8b`) | $\hat u=\hat p_v$ (`T6 s22`) |
 
 Al final se comprueba si las pérdidas de 1.8 km/s que supusimos en el Assignment 1 bastaban. Si no, se vuelve al staging con más ΔV (`T2 s32`, `A1 02:34–03:44`).
@@ -76,7 +76,7 @@ Hipótesis: tamaño del Aquila con la eficiencia del motor del DLR, que es mucho
 | Diámetro → área $S$ | 2.2 m → 3.80 m² | Del A1 |
 | $C_D$ | 0.3 constante | Fuente: C. Ballard, *Conceptual Lay-out of a Small Launcher*, tesis de máster, 2012, ec. 3.8. La tesis comprobó que subirlo a 0.5 cerca de Mach 1 apenas cambia la trayectoria |
 | Densidad $\rho(h)$ y presión $p_a(h)$ | `atmosisa` hasta su límite; por encima, cero | El límite es 84 852 m geopotenciales, 86.0 km reales. `atmosisa` pide $h_{gp}=R_Eh/(R_E+h)$. Quitar el drag en el límite del modelo: `R3 04:55–05:10`. La exponencial de `T6 s10` queda como comprobación |
-| $q_{max}$ admisible | 54 kPa, con un 10 % de margen: 48.6 kPa | **[NUESTRO]** Leído de la figura 10 de Federici et al., AAS 19-424 (arXiv 1910.03268), lanzador ligero derivado del Vega. Es de otro cohete, y el 10 % lo elegimos nosotros |
+| $q_{max}$ admisible | 54/1.1 = 49.1 kPa | **[NUESTRO]** Los 54 kPa se leen de la figura 10 de Federici et al., AAS 19-424 (arXiv 1910.03268), lanzador ligero derivado del Vega: es otro cohete. El 1.1 es el factor a límite elástico para lanzadores de ECSS-E-ST-32-10C, tabla 4-3; es para cargas estructurales y lo aplicamos nosotros a la presión |
 | Lugar de lanzamiento | Kourou, 5.26° N | **[NUESTRO]** Latitud del centro espacial según The Space Devs, elegida por Javi. ESA da 5°3′ para Kourou |
 | Órbita final | Circular, 300 km (del A1), inclinación ≈ 5.3° | La inclinación sale de lanzar hacia el Este, como en `T6 s8b` |
 
@@ -142,16 +142,48 @@ $$\Delta v_{circ}=\sqrt{\frac{\mu}{r_a}}-\sqrt{\mu\Big(\frac{2}{r_a}-\frac1a\Big
 
 con $m_1$ la masa al acabar el primer encendido.
 
-Prueba previa en MATLAB, fuera del repo (vertical 10 s, empuje variable, endo hasta 86 km). Números preliminares:
+### Optimización de la endo **[NUESTRO]**
 
-| Kick | Altura tras la separación | Endo con la etapa 2 | $t_{burn1}$ | $t_{burn2}$ | Propulsante que sobra |
-|---|---|---|---|---|---|
-| 2.0° | 90 km | no hace falta | 125.8 s | 48.3 s | 456 kg |
-| 2.2° | 79 km | 6.4 s | 153.8 s | 11.7 s | 518 kg |
-| 2.3° | 74 km | 13.0 s | 152.5 s | 5.6 s | 543 kg |
-| 2.4° | 69 km | 21.8 s | 145.8 s | 2.7 s | 565 kg |
+El profesor ajusta la endo a mano (`A1 13:29`). Nosotros buscamos la subida vertical y el kick que menos propulsante gastan, sin pasar de $q_{max}$. Cada prueba simula la endo y calcula la mejor exo desde ahí:
 
-Los "five, six seconds" del profesor son una orientación, no un requisito: no aparecen en el código. Al final se mira $t_{burn2}$ y se comenta si es corto frente a la órbita, que es lo que justifica tratarlo como instantáneo.
+$$\min_{t_{vr},\,\chi}\;F=t_{burn,endo}+t_{burn1}+t_{burn2}+100\,\max\!\Big(0,\;\frac{q_{max}-q_{lim}}{1\text{ kPa}}\Big)$$
+
+$t_{burn,endo}$ es el tiempo que la etapa 2 necesita para acabar la endo. La etapa 1 siempre gasta todo su propulsante, así que no cuenta.
+
+**Por qué hay una penalización de 100 s por kPa (hay que explicarlo en el informe):**
+
+- `fminsearch` no admite restricciones. La forma de imponer el límite es empeorar $F$ cuando se supera.
+- Pasarse 1 kPa ahorra alrededor de 1 s de motor y cuesta 100 s, así que nunca compensa.
+- El 100 no es un dato físico, solo un número grande. Con un límite de 43.2 kPa, 10 y 100 dan la misma masa (433.8 kg); con 0.5, que es menor que el ahorro, el optimizador se salta el límite y llega a 48.7 kPa.
+- Si se cumple el límite, la penalización vale cero: no cambia el tiempo de motor del resultado.
+
+**Por qué `fminsearch` y no `fmincon`:** $q$ tiene un pico en punta a 11 km, donde la atmósfera estándar cambia de tramo, y se lee en los puntos de `ode45`, con un error de hasta 0.1 kPa. `fmincon` calcula pendientes con cambios muy pequeños, ese error las estropea y no converge. `fminsearch` solo compara valores.
+
+### Resultado
+
+| | |
+|---|---|
+| Subida vertical y kick | 9.7 s y 2.31° |
+| $q_{max}$ | 49.08 kPa a los 61.7 s |
+| Final de la endo | 86 km a los 187.0 s; la etapa 2 enciende 29.7 s en la endo |
+| $t_{burn1}$, $t_{burn2}$ | 138.4 s y 1.7 s |
+| Órbita final | Circular, 300 km, $i=5.28°$, a los 1955.9 s |
+| Propulsante que sobra | 577.9 kg |
+
+Desde otro punto de partida (10 s y 2.3°) sale prácticamente lo mismo: 9.7 s, 2.33° y 578.0 kg. `fminsearch` encuentra un mínimo local, así que esto da confianza pero no lo demuestra.
+
+**Efecto del límite de presión.** Con 10 s de subida y cambiando solo el kick:
+
+| Kick | $q_{max}$ (kPa) | $t_{burn1}$ (s) | $t_{burn2}$ (s) | Sobra (kg) |
+|---|---|---|---|---|
+| 1.90° | 42.9 | 87.0 | 88.4 | 420 |
+| 2.00° | 43.8 | 125.8 | 48.4 | 457 |
+| 2.10° | 44.8 | 148.0 | 23.7 | 489 |
+| 2.20° | 45.9 | 153.8 | 11.7 | 518 |
+| 2.30° | 47.0 | 152.5 | 5.6 | 544 |
+| 2.47° | 49.1 | 137.8 | 1.7 | 579 |
+
+Con menos kick el cohete sube más vertical: llega antes al apogeo de 300 km y deja más velocidad horizontal para el segundo encendido. Los "five, six seconds" del profesor (`A1 24:17`) son una orientación, no un requisito. Con el límite elegido, $t_{burn2}$ es 1.7 s y tratarlo como instantáneo está justificado.
 
 ---
 
@@ -166,8 +198,12 @@ Los "five, six seconds" del profesor son una orientación, no un requisito: no a
 | `endoEvent.m` | Para `ode45` al llegar a 86 km, o si el cohete cae al suelo | **[NUESTRO]** |
 | `endoFlight.m` | Simula toda la endo para un tiempo de subida y un kick | **[NUESTRO]** |
 | `exoFlightDeriv.m` | Derivadas de estado y co-estado | `A12 p4` |
-| `objFun.m` | Función objetivo | `A12 p2` |
-| `conFun.m` | Restricciones `[c, ceq]` | `A12 p2–p3`, `A2 03:52` |
+| `exoObjFun.m` | Función objetivo de la exo | `objFun` en `A12 p2` |
+| `exoConFun.m` | Restricciones `[c, ceq]` de la exo | `conFun` en `A12 p2–p3`, `A2 03:52` |
+| `exoOptim.m` | Guess inicial y `fmincon` de la exo | **[NUESTRO]** |
+| `circBurn.m` | $\Delta v$ y duración del segundo encendido | **[NUESTRO]** |
+| `coastDeriv.m`, `coastEvent.m` | Coasting sin motor hasta el apoapsis | **[NUESTRO]** |
+| `endoObjFun.m` | Función objetivo de la endo, con la penalización | **[NUESTRO]** |
 | `KeplerianElementsFromPosVel.m` | De $r$, $v$ a $a$, $e$ | La pide en `A2 02:54–03:19`; el nombre es **[NUESTRO]** |
 | `figures/` | Gráficas exportadas | Como en LAB1 |
 
@@ -184,6 +220,8 @@ Los "five, six seconds" del profesor son una orientación, no un requisito: no a
 
 ## 7. Pasos
 
+**Estado a 31 de diciembre: hechos los pasos 1 a 12. El siguiente es el 13.**
+
 Cada paso: te explico qué vamos a hacer y con qué slide → lo programo → lo ejecutamos → lo confirmas → commit.
 
 | Paso | Qué hacemos | Fuente | Cómo sabemos que está bien |
@@ -194,10 +232,10 @@ Cada paso: te explico qué vamos a hacer y con qué slide → lo programo → lo
 | **4. Subida vertical** | `ode45` con `phase = 1` unos 10 s | `T6 s8` | Sube recto y la masa baja a $\dot m$ constante |
 | **5. Kick y gravity turn** | Giro instantáneo y `ode45` con `phase = 2` hasta agotar la etapa 1 | `T6 s8b`, `R1 05:00–11:30` | $\gamma$ baja sola desde $90°-\chi$ |
 | **6. Separación y final de la endo** | 5 s sin empuje y masa = etapa 2 + carga. Si aún no se ha llegado a 86 km, la etapa 2 sigue en `phase = 2` hasta llegar | `A12 p2`, `A1 07:39–12:08` | La masa pasa a 6 956 kg; la exo empieza a 86 km o más |
-| **7. Ajuste de la endo** | Bucle sobre tiempo vertical y kick | `A1 13:29`, `T6 s9b`, `T6 s11` | Llega a 86 km; pico de $q$ y su instante frente a T0+60–80 s (`T6 s9`) |
+| **7. Ajuste de la endo** | Bucle sobre tiempo vertical y kick; al tener la exo, `fminsearch` con el límite de $q$ | `A1 13:29`, `T6 s9b`, `T6 s11`; `fminsearch` es **[NUESTRO]** | Llega a 86 km; pico de $q$ y su instante frente a T0+60–80 s (`T6 s9`) |
 | **8. `exoFlightDeriv`** | Estado y co-estado | `A12 p4`, `T6 s21–s22` | Comparar $\nabla\vec g$ con diferencias finitas |
-| **9. `fmincon`** | `objFun`, `conFun`, `KeplerianElementsFromPosVel` y guess inicial | `A12 p2–p3`, `T6 s23` | $r_a=r_{final}$; mismo resultado desde varios guess |
-| **10. Repropagar** | `ode45` con `Xopt`, fuera de `fmincon` | `A2 09:03–14:29` | Coincide con lo que vio `conFun` |
+| **9. `fmincon`** | `exoObjFun`, `exoConFun`, `KeplerianElementsFromPosVel` y guess inicial | `A12 p2–p3`, `T6 s23` | $r_a=r_{final}$; mismo resultado desde varios guess |
+| **10. Repropagar** | `ode45` con `Xopt`, fuera de `fmincon` | `A2 09:03–14:29` | Coincide con lo que vio `exoConFun` |
 | **11. Coasting y circularización** | Sin empuje hasta el apoapsis; salto de velocidad | `A2 14:33–16:40`, `A12 p3` | Órbita final circular de 300 km |
 | **12. Masa** | ¿Queda propulsante? | `A12 p4`, `A2 22:09–22:42` | Propulsante restante > 0 |
 | **13. Pérdidas y vuelta al A1** | Gravedad y drag frente a 1.8 km/s | `T1` p. 17–18, `T2 s32` | El balance de ΔV cuadra |
@@ -207,7 +245,7 @@ Cada paso: te explico qué vamos a hacer y con qué slide → lo programo → lo
 
 $$t_{burn}=200\text{ s}\qquad \vec p_{v0}=\vec v_r\qquad \vec p_{r0}=\frac{\hat p_v\times\vec\omega_{orbit}}{\lVert\hat p_v\times\vec\omega_{orbit}\rVert}\qquad \vec\omega_{orbit}=\frac{\vec r\times\vec v}{r^2}$$
 
-Con la etapa 2 actual el propulsante dura 190 s, así que el guess tiene que ser algo menor de 200 s. Lo permite: "you can tune it a little bit" (`A1 39:51`). En la exo conviene normalizar variables (`R1 01:45–01:58`).
+Con la etapa 2 actual el propulsante dura 190 s, así que usamos el 90 % del tiempo de motor que queda. Lo permite: "you can tune it a little bit" (`A1 39:51`). Las variables van escaladas (`R1 01:45–01:58`).
 
 **Final de la endo** (`A1 07:39–12:08`). Acaba a 86 km, dentro de los 80–100 km del profesor y donde termina `atmosisa`. Hay dos casos:
 
@@ -215,11 +253,6 @@ Con la etapa 2 actual el propulsante dura 190 s, así que el guess tiene que ser
 2. Se agota antes: se separa, y la etapa 2 termina la endo.
 
 La separación es igual en los dos: unos 5 s sin empuje, nunca menos de 3 s.
-
-### Lo que ya se ve en la prueba
-
-- Con 10 s de vertical, el kick útil está en torno a **2.2°–2.4°**, dentro del "<2–3°" de `T6 s8`. Por debajo sube demasiado; a partir de 2.7° no llega a 86 km.
-- Con esos kicks sobran unos **500 kg** de propulsante. Las pérdidas supuestas bastarían, y no haría falta redimensionar. En parte es por la rotación de la Tierra, que en el A1 no contamos, y porque la Isp media de la etapa 1 en vuelo sale unos 306 s en vez de 300 s.
 
 ---
 
@@ -242,12 +275,12 @@ La separación es igual en los dos: unos 5 s sin empuje, nunca menos de 3 s.
 | Versión del A1 | La entregada: Isp₂ = 344 s, GLOM = 46.9 t |
 | Lanzamiento | Kourou |
 | Commits | Rama `lab2`, un commit por paso, solo `LAB2/`; push cuando Javi lo diga |
-| Inclinación | ≈ 5.3°, lanzando hacia el Este. La SSO (96.7°) queda como posible comparación al final: llega, pero con unos 290 kg menos de margen |
+| Inclinación | ≈ 5.3°, lanzando hacia el Este. La SSO (96.7°) queda como posible comparación al final: llega, pero con unos 290 kg menos de margen (prueba previa). **Pendiente: preguntar al terminar si se hace esta prueba** |
 | Atmósfera | `atmosisa` hasta su límite (86 km reales), sin drag por encima |
 | Final de la endo | 86 km |
 | Empuje de la etapa 1 | Variable con la altura (sección 2.2). Opcional al final: comparar con empuje constante |
 | Función objetivo | $t_{burn1}+t_{burn2}$, con circularización instantánea (sección 5) |
 | J2 | No se incluye por ahora |
-| Kick final | Se busca con la exo hecha: el que más propulsante deja sin pasar de 48.6 kPa, con 10 s de subida. Mientras tanto, 2.3° |
-| Restricción extra en `conFun` | **[NUESTRO]** Tras apagar el motor, el punto más bajo antes del apogeo no puede estar por debajo de 86 km |
+| Subida vertical y kick | Los busca `fminsearch`: 9.7 s y 2.31°, con $q_{max}\le$ 49.1 kPa (sección 5) |
+| Restricción extra en `exoConFun` | **[NUESTRO]** Tras apagar el motor, el punto más bajo antes del apogeo no puede estar por debajo de 86 km |
 | Otros límites de `T6 s10` | No se imponen: faltan datos. La cofia se comenta en el informe (1135 W/m², manual del Vega C) y su masa no se modela |
