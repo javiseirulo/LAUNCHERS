@@ -224,3 +224,52 @@ fprintf('%-18s %8.1f %8.2f %10.1f %10.1f\n', 'Circularisation', t0_exo + t_burn1
 fprintf('Circularisation DeltaV: %.1f m/s\n', DeltaV_circ);
 fprintf('Final orbit: %.2f km, e = %.1e, i = %.2f deg\n', (a_f - R_earth)/1e3, e_f, inc_f);
 fprintf('Mass in orbit: %.1f kg = payload %.0f + structure %.1f + propellant left %.1f\n', m_f, m_pay, Ms(2), m_f - m_pay - Ms(2));
+
+%% 8. LOSSES
+% DeltaV given by the engines and all dv losses
+
+% all trajectory until the apoapsis, before 2 burn.
+t_all  = [endo.t; t0_exo + t_b1; t0_exo + t_burn1 + t_c];            % [s] all trajectory time
+rv_all = [endo.state(:, 1:6); state_b1(:, 1:6); state_c]';
+r_all  = rv_all(1:3, :);                                             % [m]
+m_all  = [endo.state(:, 7); m_b1; m_b1(end)*ones(size(t_c))]';       % [kg]
+W      = repmat(omega_earth, 1, numel(t_all));
+v_all  = rv_all(4:6, :) - cross(W, r_all);                           % [m/s] relative
+
+
+v_hat = v_all./max(vecnorm(v_all), 1e-6);            % velocity direction on all trajectory, the speed is zero on the pad, avoid dividing by zero
+
+% THRUST of each part
+n1 = 1:endo.last(2);                                 % first stage
+n2 = endo.last(3)+1:numel(endo.t) + numel(t_b1);     % second stage, first burn
+
+h_gp = R_earth*endo.h(n1)./(R_earth + endo.h(n1));   % [m]
+pa   = zeros(size(h_gp));
+in_atm = h_gp < 84852;
+[~, ~, pa(in_atm)] = atmosisa(h_gp(in_atm));
+T_all     = zeros(1, numel(t_all));                  % [N]
+T_all(n1) = T1_vac - pa*Ae1;
+T_all(n2) = T2;
+
+g_all = mu_earth*r_all./vecnorm(r_all).^3;                                % [m/s^2]
+loss_gravity = trapz(t_all, dot(g_all, v_hat));                           % [m/s]
+loss_drag    = trapz(endo.t, endo.q*S_ref*Cd./endo.state(:, 7));          % [m/s]
+loss_tot     = loss_gravity + loss_drag;                                  % [m/s]
+
+DeltaV_engines = trapz(t_all, T_all./m_all) + DeltaV_circ;                % [m/s]
+
+% The orbital velocity is inertial, so the rotation of the Earth helps.
+vrel_f   = norm(v_f - cross(omega_earth, r_f));                           % [m/s]
+rotation = norm(v_f) - vrel_f;                                            % [m/s]
+balance  = DeltaV_engines - (norm(v_f) + loss_tot - rotation);            % [m/s] close to zero
+
+DeltaV_left = Isp2*g0*log(m_f/(m_pay + Ms(2)));                           % [m/s]
+
+fprintf('\n===== LOSSES =====\n');
+fprintf('Gravity:  %7.1f m/s\n', loss_gravity);
+fprintf('Drag:     %7.1f m/s\n', loss_drag);
+fprintf('Total:    %7.1f m/s, assumed in Assignment 1: %.0f m/s\n', loss_tot, losses);
+fprintf('Gained from the rotation of the Earth: %.1f m/s\n', rotation);
+fprintf('DeltaV of the engines: %.1f m/s = %.1f orbit + %.1f losses - %.1f rotation\n', DeltaV_engines, norm(v_f), loss_tot, rotation);
+fprintf('Error of the balance: %.2f m/s\n', balance);
+fprintf('DeltaV left in the second stage: %.1f m/s\n', DeltaV_left);
