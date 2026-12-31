@@ -172,6 +172,18 @@ $t_{burn,endo}$ es el tiempo que la etapa 2 necesita para acabar la endo. La eta
 
 Desde otro punto de partida (10 s y 2.3°) sale prácticamente lo mismo: 9.7 s, 2.33° y 578.0 kg. `fminsearch` encuentra un mínimo local, así que esto da confianza pero no lo demuestra.
 
+**Muchas soluciones equivalentes.** El mapa (`figures/endo_map.png`) enseña que, a lo largo de la línea de 49.1 kPa, sobran entre 576.8 y 577.8 kg para subidas de 8 a 12 s. Lo que fija el resultado es el límite de presión. La nuestra cumple el kick de menos de 2–3° (`T6 s8`).
+
+**Pérdidas y margen.** Gravedad 1260 m/s y drag 126 m/s: 1386 m/s en total, frente a los 1800 supuestos en el A1. No hay que redimensionar. Los 1043 m/s que sobran vienen de lo siguiente (los 2 m/s que faltan son el error del balance y el redondeo):
+
+| Origen | m/s |
+|---|---|
+| Pérdidas menores de lo supuesto | 414 |
+| Rotación de la Tierra | 485 |
+| Isp de la etapa 1 en vuelo: 309 s en vez de 300 s | 142 |
+
+**Salto del pitch al pasar a la exo.** A los 187 s el empuje pasa de 9° a 3°, porque en la endo sigue la velocidad relativa y en la exo sigue $\hat p_v$. Se supone instantáneo, porque no modelamos la actitud. Hay que comentarlo en el informe.
+
 **Efecto del límite de presión.** Con 10 s de subida y cambiando solo el kick:
 
 | Kick | $q_{max}$ (kPa) | $t_{burn1}$ (s) | $t_{burn2}$ (s) | Sobra (kg) |
@@ -220,7 +232,7 @@ Con menos kick el cohete sube más vertical: llega antes al apogeo de 300 km y d
 
 ## 7. Pasos
 
-**Estado a 31 de diciembre: hechos los pasos 1 a 12. El siguiente es el 13.**
+**Estado a 31 de diciembre: hechos los 14 pasos. Falta decidir la prueba de la SSO y escribir el informe.**
 
 Cada paso: te explico qué vamos a hacer y con qué slide → lo programo → lo ejecutamos → lo confirmas → commit.
 
@@ -232,13 +244,13 @@ Cada paso: te explico qué vamos a hacer y con qué slide → lo programo → lo
 | **4. Subida vertical** | `ode45` con `phase = 1` unos 10 s | `T6 s8` | Sube recto y la masa baja a $\dot m$ constante |
 | **5. Kick y gravity turn** | Giro instantáneo y `ode45` con `phase = 2` hasta agotar la etapa 1 | `T6 s8b`, `R1 05:00–11:30` | $\gamma$ baja sola desde $90°-\chi$ |
 | **6. Separación y final de la endo** | 5 s sin empuje y masa = etapa 2 + carga. Si aún no se ha llegado a 86 km, la etapa 2 sigue en `phase = 2` hasta llegar | `A12 p2`, `A1 07:39–12:08` | La masa pasa a 6 956 kg; la exo empieza a 86 km o más |
-| **7. Ajuste de la endo** | Bucle sobre tiempo vertical y kick; al tener la exo, `fminsearch` con el límite de $q$ | `A1 13:29`, `T6 s9b`, `T6 s11`; `fminsearch` es **[NUESTRO]** | Llega a 86 km; pico de $q$ y su instante frente a T0+60–80 s (`T6 s9`) |
+| **7. Ajuste de la endo** | Primero, prueba y error con el tiempo vertical y el kick (commit `6d8d2a7`, ya no está en `main.m`); después, `fminsearch` con el límite de $q$ | `A1 13:29`, `T6 s9b`, `T6 s11`; `fminsearch` es **[NUESTRO]** | Llega a 86 km; pico de $q$ y su instante frente a T0+60–80 s (`T6 s9`) |
 | **8. `exoFlightDeriv`** | Estado y co-estado | `A12 p4`, `T6 s21–s22` | Comparar $\nabla\vec g$ con diferencias finitas |
 | **9. `fmincon`** | `exoObjFun`, `exoConFun`, `KeplerianElementsFromPosVel` y guess inicial | `A12 p2–p3`, `T6 s23` | $r_a=r_{final}$; mismo resultado desde varios guess |
 | **10. Repropagar** | `ode45` con `Xopt`, fuera de `fmincon` | `A2 09:03–14:29` | Coincide con lo que vio `exoConFun` |
 | **11. Coasting y circularización** | Sin empuje hasta el apoapsis; salto de velocidad | `A2 14:33–16:40`, `A12 p3` | Órbita final circular de 300 km |
 | **12. Masa** | ¿Queda propulsante? | `A12 p4`, `A2 22:09–22:42` | Propulsante restante > 0 |
-| **13. Pérdidas y vuelta al A1** | Gravedad y drag frente a 1.8 km/s | `T1` p. 17–18, `T2 s32` | El balance de ΔV cuadra |
+| **13. Pérdidas y vuelta al A1** | Gravedad y drag frente a 1.8 km/s | `T1` p. 17–18, `T2 s32` | El balance de ΔV cuadra (error de 1 m/s) |
 | **14. Resultados** | Tabla $t,r,v,m$ y gráficas de altura, velocidad, pitch y $q$ | `A12 p3`, `T6 s25–s26` | Forma parecida a las gráficas del microlanzador |
 
 **Guess inicial del paso 9** (`A12 p2`, `A1 39:35–43:34`):
@@ -252,7 +264,9 @@ Con la etapa 2 actual el propulsante dura 190 s, así que usamos el 90 % del tie
 1. La etapa 1 llega a 86 km: se sigue quemando y se separa después ("whenever you have finished the atmospheric flight or after", `A1 10:01`).
 2. Se agota antes: se separa, y la etapa 2 termina la endo.
 
-La separación es igual en los dos: unos 5 s sin empuje, nunca menos de 3 s.
+La separación es igual en los dos: unos 5 s sin empuje, nunca menos de 3 s, y la masa se actualiza al final (`A1 09:10–10:46`, `11:59`).
+
+**Para el informe:** lo normal es esperar antes y después de soltar la etapa 1. En el Electron (misión "Live And Let Fly", press kit de Rocket Lab) la separación es unos 3 s después del apagado, y la etapa 2 enciende unos 4 s más tarde. Nosotros lo simplificamos juntando toda la espera antes de soltarla, como dice el profesor. Comprobado: soltarla al principio de los 5 s cambia 0.2 kg.
 
 ---
 
