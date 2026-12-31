@@ -1,4 +1,4 @@
-function F = objFun(X)
+function F = exoObjFun(X)
 % Total burning time of the exo, X = [t_burn1; pr0; pv0]. The mass flow is
 % constant, so this is the same as maximising the final mass.
 global state0 initMassExo mdot2

@@ -1,4 +1,4 @@
-function [c, ceq] = conFun(X)
+function [c, ceq] = exoConFun(X)
 % Constraints of the exo, X = [t_burn1; pr0; pv0]:
 % The apoapsis has to be at the final orbit (ceq = 0) without going back to the atmosphere (c <= 0).
 global state0 R_earth h_orbit h_endo

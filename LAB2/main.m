@@ -54,6 +54,10 @@ mdot2 = T2/(Isp2*g0);                % [kg/s]
 % Time needed to use all the propellant of each stage.
 t_max = [Mp(1)/mdot1, Mp(2)/mdot2];  % [s]
 
+% Maximum dynamic pressure allowed: 54 kPa of a similar launcher (Federici et
+% al., AAS 19-424) with the yield factor of 1.1 of ECSS-E-ST-32-10C.
+q_limit = 54e3/1.1;                 % [Pa]
+
 
 fprintf('===== DATA =====\n');
 fprintf('Stage   M0 [kg]   Mp [kg]   Ms [kg]   mdot [kg/s]   t_max [s]\n');
@@ -89,7 +93,7 @@ fprintf('Inertial speed: %.1f m/s, relative speed: %.1f m/s\n', norm(v0), norm(v
 %% 3. TUNING OF THE ENDO
 % Trial and error with the two parameters of the endo: duration of the vertical
 % ascent and kick angle. It takes some time, set to false to skip it.
-tune_endo = true;
+tune_endo = false;
 
 if tune_endo
     t_vr_try = 8:12;                 % [s]
@@ -124,10 +128,24 @@ if tune_endo
     end
 end
 
-%% 4. ENDOATMOSPHERIC FLIGHT
-% Combination chosen for now, to be reviewed with the propellant used in the exo.
-t_vr = 10;                           % [s]
-chi  = deg2rad(2.3);                 % [rad]
+%% 4. OPTIMISATION OF THE ENDO
+% Y = [vertical ascent (s); kick angle (deg)] that uses the least propellant
+% without going over q_limit. Each try needs the best exo from that endo
+endoSim = @(Y) endoFlight(Y(1), deg2rad(Y(2)), x0, T1_vac, Ae1, mdot1, T2, mdot2, t_max, M0(2));
+
+Yguess = [11; 2];                  % below the limit in the table of section 3
+
+options = optimset('Display', 'final', 'TolX', 1e-2, 'TolFun', 1e-2);
+[Yopt, ~, exitflag] = fminsearch(@(Y) endoObjFun(Y, endoSim, t_max(2), q_limit), Yguess, options);
+if exitflag <= 0
+    error('fminsearch does not find a solution for the endo.');
+end
+
+%% 5. ENDOATMOSPHERIC FLIGHT
+% fminsearch only gives the best vertical ascent and kick angle, not the
+% trajectory, so the endo and the exo are run once more with them.
+t_vr = Yopt(1);                      % [s]
+chi  = deg2rad(Yopt(2));             % [rad]
 
 endo = endoFlight(t_vr, chi, x0, T1_vac, Ae1, mdot1, T2, mdot2, t_max, M0(2));
 if ~endo.reached
@@ -149,46 +167,60 @@ for k = 1:4
     n = endo.last(k);
     fprintf('%-18s %8.1f %8.2f %10.0f %10.1f %10.0f\n', names{k}, endo.t(n), endo.h(n)/1e3, endo.vrel(n), endo.pitch(n), endo.state(n, 7));
 end
-fprintf('Maximum dynamic pressure: %.1f kPa at %.1f s\n', q_max/1e3, endo.t(i_q));
+fprintf('Maximum dynamic pressure: %.2f kPa at %.1f s, limit %.2f kPa\n', q_max/1e3, endo.t(i_q), q_limit/1e3);
 fprintf('Propellant left in the second stage: %.0f kg\n', initMassExo - (M0(2) - Mp(2)));
 
-%% 5. OPTIMISATION OF THE EXO
-
-% Decision variables X = [t_burn1; pr0; pv0]: duration of the first burn and
-% co-states at the beginning of the exo, that give  thrust direction.
-
-
-r_exo = state0(1:3);                                 % [m]
-v_exo = state0(4:6);                                 % [m/s]
+%% 6. OPTIMISATION OF THE EXO
 t_left = (initMassExo - (M0(2) - Mp(2)))/mdot2;      % burn time left in the second stage [s]
 
-% Initial guess
-t_burn_guess = 0.9*t_left;                           % [s]
-pv0_guess    = v_exo - cross(omega_earth, r_exo);    % along the relative velocity
-omega_orbit  = cross(r_exo, v_exo)/norm(r_exo)^2;    % [rad/s]
-pr0_guess    = cross(pv0_guess/norm(pv0_guess), omega_orbit);
-pr0_guess    = pr0_guess/norm(pr0_guess);
-initialGuess = [t_burn_guess; pr0_guess; pv0_guess];
-
-Xlb = [1; -inf(6, 1)];
-Xub = [t_left; inf(6, 1)];
-
-% The variables have very different sizes, so fmincon works with X./scale.
-scale   = [100; 1; 1; 1; 1e3; 1e3; 1e3];
-options = optimoptions('fmincon', 'Algorithm', 'sqp', 'Display', 'off');
-[Xopt, t_burn_tot, exitflag] = fmincon(@(X) objFun(X.*scale), initialGuess./scale, ...
-    [], [], [], [], Xlb./scale, Xub./scale, @(X) conFun(X.*scale), options);
-Xopt = Xopt.*scale;
+[Xopt, t_burn_tot, exitflag] = exoOptim(t_left);
 if exitflag <= 0
     error('fmincon does not find a solution for the exo.');
 end
 
 t_burn1 = Xopt(1);                                   % [s]
 t_burn2 = t_burn_tot - t_burn1;                      % [s]
-[c, ceq] = conFun(Xopt);
+[c, ceq] = exoConFun(Xopt);
 
 fprintf('\n===== OPTIMISATION OF THE EXO =====\n');
 fprintf('First burn: %.1f s, second burn: %.1f s, available: %.1f s\n', t_burn1, t_burn2, t_left);
 fprintf('Error in the apoapsis: %.3f m\n', abs(ceq)*1e6);
 fprintf('Lowest altitude of the coasting: %.1f km\n', (h_endo - c*1e6)/1e3);
 fprintf('Propellant left after the second burn: %.1f kg\n', mdot2*(t_left - t_burn_tot));
+
+%% 7. EXOATMOSPHERIC FLIGHT
+% First burn, integrated again with the solution of fmincon.
+options = odeset('RelTol', 1e-8, 'AbsTol', 1e-6);
+[t_b1, state_b1] = ode45(@exoFlightDeriv, [0 t_burn1], [state0; Xopt(2:7)], options);
+m_b1 = initMassExo - mdot2*t_b1;                     % [kg]
+
+%coasting upp to apoapsis
+r_b1 = state_b1(end, 1:3)';                          % [m]
+v_b1 = state_b1(end, 4:6)';                          % [m/s]
+a_b1 = KeplerianElementsFromPosVel(r_b1, v_b1);      % [m]
+T_orbit = 2*pi*sqrt(a_b1^3/mu_earth);                % [s]
+
+options = odeset('RelTol', 1e-8, 'AbsTol', 1e-6, 'Events', @coastEvent);
+[t_c, state_c] = ode45(@coastDeriv, [0 T_orbit], [r_b1; v_b1], options);
+
+% Second burn to circular orbit
+r_f = state_c(end, 1:3)';                            % [m]
+v_a = state_c(end, 4:6)';                            % [m/s] just before the burn
+v_f = sqrt(mu_earth/norm(r_f))*v_a/norm(v_a);        % [m/s]
+DeltaV_circ = norm(v_f - v_a);                       % [m/s]
+m_f = m_b1(end)*exp(-DeltaV_circ/(Isp2*g0));         % [kg]
+
+% final orbit
+[a_f, e_f] = KeplerianElementsFromPosVel(r_f, v_f);
+h_f   = cross(r_f, v_f);
+inc_f = acosd(h_f(3)/norm(h_f));                     % [deg]
+
+fprintf('\n===== EXOATMOSPHERIC FLIGHT =====\n');
+fprintf('%-18s %8s %8s %10s %10s\n', 'End of', 't [s]', 'h [km]', 'v [m/s]', 'm [kg]');
+fprintf('%-18s %8.1f %8.2f %10.1f %10.1f\n', 'Endo', t0_exo, (norm(state0(1:3)) - R_earth)/1e3, norm(state0(4:6)), initMassExo);
+fprintf('%-18s %8.1f %8.2f %10.1f %10.1f\n', 'First burn', t0_exo + t_burn1, (norm(r_b1) - R_earth)/1e3, norm(v_b1), m_b1(end));
+fprintf('%-18s %8.1f %8.2f %10.1f %10.1f\n', 'Coasting', t0_exo + t_burn1 + t_c(end), (norm(r_f) - R_earth)/1e3, norm(v_a), m_b1(end));
+fprintf('%-18s %8.1f %8.2f %10.1f %10.1f\n', 'Circularisation', t0_exo + t_burn1 + t_c(end), (norm(r_f) - R_earth)/1e3, norm(v_f), m_f);
+fprintf('Circularisation DeltaV: %.1f m/s\n', DeltaV_circ);
+fprintf('Final orbit: %.2f km, e = %.1e, i = %.2f deg\n', (a_f - R_earth)/1e3, e_f, inc_f);
+fprintf('Mass in orbit: %.1f kg = payload %.0f + structure %.1f + propellant left %.1f\n', m_f, m_pay, Ms(2), m_f - m_pay - Ms(2));
