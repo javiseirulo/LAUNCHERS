@@ -90,50 +90,12 @@ fprintf('v0 = [%.2f  %.2f  %.2f] m/s\n', v0);
 fprintf('m0 = %.0f kg\n', m0);
 fprintf('Inertial speed: %.1f m/s, relative speed: %.1f m/s\n', norm(v0), norm(vrel0));
 
-%% 3. TUNING OF THE ENDO
-% Trial and error with the two parameters of the endo: duration of the vertical
-% ascent and kick angle. It takes some time, set to false to skip it.
-tune_endo = false;
-
-if tune_endo
-    t_vr_try = 8:12;                 % [s]
-    chi_try  = 1.6:0.1:3.0;          % [deg]
-    burn_try  = nan(numel(t_vr_try), numel(chi_try));   % second stage burn needed to get to 86 km [s]
-    q_max_try = burn_try;                               % peak of dynamic pressure [kPa]
-
-    for i = 1:numel(t_vr_try)
-        for j = 1:numel(chi_try)
-            endo = endoFlight(t_vr_try(i), deg2rad(chi_try(j)), x0, T1_vac, Ae1, mdot1, T2, mdot2, t_max, M0(2));
-            if ~endo.reached
-                break;               % larger kicks fall back too
-            end
-            burn_try(i, j)  = endo.t(end) - endo.t(endo.last(3));
-            q_max_try(i, j) = max(endo.q)/1e3;
-        end
-    end
-
-    % 0 means that the first stage is enough, and "no" that the launcher does not
-    % get to 86 km even with the second stage.
-    fprintf('\n===== TUNING OF THE ENDO =====\n');
-    fprintf('Rows: vertical ascent [s], columns: kick angle [deg]\n');
-    fprintf('\nSecond stage burn needed to reach 86 km [s]\n');
-    fprintf('%6s', ''); fprintf('%6.1f', chi_try); fprintf('\n');
-    for i = 1:numel(t_vr_try)
-        fprintf('%6.2f%s\n', t_vr_try(i), strrep(sprintf('%6.1f', burn_try(i, :)), 'NaN', ' no'));
-    end
-    fprintf('\nMaximum dynamic pressure [kPa]\n');
-    fprintf('%6s', ''); fprintf('%6.1f', chi_try); fprintf('\n');
-    for i = 1:numel(t_vr_try)
-        fprintf('%6.2f%s\n', t_vr_try(i), strrep(sprintf('%6.1f', q_max_try(i, :)), 'NaN', ' no'));
-    end
-end
-
-%% 4. OPTIMISATION OF THE ENDO
+%% 3. OPTIMISATION OF THE ENDO
 % Y = [vertical ascent (s); kick angle (deg)] that uses the least propellant
 % without going over q_limit. Each try needs the best exo from that endo
 endoSim = @(Y) endoFlight(Y(1), deg2rad(Y(2)), x0, T1_vac, Ae1, mdot1, T2, mdot2, t_max, M0(2));
 
-Yguess = [11; 2];                  % below the limit in the table of section 3
+Yguess = [11; 2];                  % it is below the pressure limit
 
 options = optimset('Display', 'final', 'TolX', 1e-2, 'TolFun', 1e-2);
 [Yopt, ~, exitflag] = fminsearch(@(Y) endoObjFun(Y, endoSim, t_max(2), q_limit), Yguess, options);
@@ -141,7 +103,7 @@ if exitflag <= 0
     error('fminsearch does not find a solution for the endo.');
 end
 
-%% 5. ENDOATMOSPHERIC FLIGHT
+%% 4. ENDOATMOSPHERIC FLIGHT
 % fminsearch only gives the best vertical ascent and kick angle, not the
 % trajectory, so the endo and the exo are run once more with them.
 t_vr = Yopt(1);                      % [s]
@@ -170,7 +132,7 @@ end
 fprintf('Maximum dynamic pressure: %.2f kPa at %.1f s, limit %.2f kPa\n', q_max/1e3, endo.t(i_q), q_limit/1e3);
 fprintf('Propellant left in the second stage: %.0f kg\n', initMassExo - (M0(2) - Mp(2)));
 
-%% 6. OPTIMISATION OF THE EXO
+%% 5. OPTIMISATION OF THE EXO
 t_left = (initMassExo - (M0(2) - Mp(2)))/mdot2;      % burn time left in the second stage [s]
 
 [Xopt, t_burn_tot, exitflag] = exoOptim(t_left);
@@ -188,7 +150,7 @@ fprintf('Error in the apoapsis: %.3f m\n', abs(ceq)*1e6);
 fprintf('Lowest altitude of the coasting: %.1f km\n', (h_endo - c*1e6)/1e3);
 fprintf('Propellant left after the second burn: %.1f kg\n', mdot2*(t_left - t_burn_tot));
 
-%% 7. EXOATMOSPHERIC FLIGHT
+%% 6. EXOATMOSPHERIC FLIGHT
 % First burn, integrated again with the solution of fmincon.
 options = odeset('RelTol', 1e-8, 'AbsTol', 1e-6);
 [t_b1, state_b1] = ode45(@exoFlightDeriv, [0 t_burn1], [state0; Xopt(2:7)], options);
@@ -225,7 +187,7 @@ fprintf('Circularisation DeltaV: %.1f m/s\n', DeltaV_circ);
 fprintf('Final orbit: %.2f km, e = %.1e, i = %.2f deg\n', (a_f - R_earth)/1e3, e_f, inc_f);
 fprintf('Mass in orbit: %.1f kg = payload %.0f + structure %.1f + propellant left %.1f\n', m_f, m_pay, Ms(2), m_f - m_pay - Ms(2));
 
-%% 8. LOSSES
+%% 7. LOSSES
 % DeltaV given by the engines and all dv losses
 
 % all trajectory until the apoapsis, before 2 burn.
@@ -273,3 +235,170 @@ fprintf('Gained from the rotation of the Earth: %.1f m/s\n', rotation);
 fprintf('DeltaV of the engines: %.1f m/s = %.1f orbit + %.1f losses - %.1f rotation\n', DeltaV_engines, norm(v_f), loss_tot, rotation);
 fprintf('Error of the balance: %.2f m/s\n', balance);
 fprintf('DeltaV left in the second stage: %.1f m/s\n', DeltaV_left);
+
+%% 8. TABLE OF THE TRAJECTORY
+% Time, position, velocity and mass of the whole flight, in the inertial frame.
+trajectory = [t_all, r_all', rv_all(4:6, :)', m_all'];
+
+events = {'Lift-off', 'Kick', 'Maximum q', 'First stage burnout', 'Separation', ...
+          'End of the endo', 'End of the first burn', 'Apoapsis'};
+rows   = [1, endo.last(1), i_q, endo.last(2), endo.last(3) + 1, endo.last(4), n2(end), numel(t_all)];
+
+table_events = trajectory(rows, :);
+table_events(end+1, :) = [t_all(end), r_f', v_f', m_f];              % after the second burn
+events{end+1} = 'Final orbit';
+
+fprintf('\n===== TRAJECTORY =====\n');
+fprintf('%-22s %8s %8s %9s %9s %9s %9s %9s\n', '', 't [s]', 'h [km]', 'x [km]', 'y [km]', 'z [km]', 'v [m/s]', 'm [kg]');
+for k = 1:numel(events)
+    r_k = table_events(k, 2:4);
+    fprintf('%-22s %8.1f %8.2f %9.1f %9.1f %9.1f %9.1f %9.1f\n', events{k}, table_events(k, 1), ...
+            (norm(r_k) - R_earth)/1e3, r_k/1e3, norm(table_events(k, 5:7)), table_events(k, 8));
+end
+
+%% 9. PLOTS OF THE TRAJECTORY
+fig_dir = fullfile(fileparts(mfilename('fullpath')), 'figures');
+if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
+blue = [0.05 0.25 0.55];
+red  = [0.80 0.15 0.15];
+grey = [0.55 0.55 0.55];
+
+% Burnout of the first stage, end of the endo and end of the first burn.
+t_marks = [endo.t(endo.last(2)), t0_exo, t0_exo + t_burn1];          % [s]
+
+% Altitude, velocity and mass. The coasting is much longer than the rest, so it
+% has its own time scale on the right.
+t_plot = [t_all; t_all(end)];
+y_plot = {[vecnorm(r_all) - R_earth, norm(r_f) - R_earth]/1e3, ...
+          [vecnorm(rv_all(4:6, :)), norm(v_f)]/1e3, [m_all, m_f]/1e3};
+y_name = {'Altitude [km]', 'Velocity [km/s]', 'Mass [t]'};
+
+new_figure('Altitude, velocity and mass', [760 640]);
+layout = tiledlayout(3, 5, 'TileSpacing', 'compact', 'Padding', 'compact');
+for k = 1:3
+    y_lim = [0, 1.08*max(y_plot{k})];
+
+    nexttile([1 3]);
+    plot(t_plot, y_plot{k}, 'Color', blue, 'LineWidth', 1.8); hold on;
+    xline(t_marks, '--', 'Color', grey);
+    xlim([0 340]); ylim(y_lim); grid on;
+    ylabel(y_name{k});
+    if k == 1
+        title('Powered flight', 'FontWeight', 'normal');
+        text(t_marks - 5, 0.97*y_lim(2)*[1 1 1], {'First stage burnout', 'End of the endo', 'End of the first burn'}, ...
+             'Rotation', 90, 'HorizontalAlignment', 'right', 'VerticalAlignment', 'bottom', 'FontSize', 8);
+    end
+
+    nexttile([1 2]);
+    plot(t_plot, y_plot{k}, 'Color', blue, 'LineWidth', 1.8);
+    xlim([340 1.02*t_all(end)]); ylim(y_lim); yticklabels({}); grid on;
+    if k == 1, title('Coasting and circularisation', 'FontWeight', 'normal'); end
+end
+xlabel(layout, 'Time [s]');
+exportgraphics(gcf, fullfile(fig_dir, 'altitude_velocity_mass.png'), 'Resolution', 300);
+
+% Pitch of the thrust, 90 deg is vertical. In the exo it is the direction of pv.
+u_exo     = state_b1(:, 10:12)'./vecnorm(state_b1(:, 10:12)');
+pitch_exo = asind(dot(u_exo, r_all(:, numel(endo.t) + (1:numel(t_b1)))./vecnorm(state_b1(:, 1:3)')));  % [deg]
+pitch_end = endo.pitch;
+pitch_end(1:endo.last(1)) = 90;                      % vertical ascent
+pitch_end(endo.last(2)+1:endo.last(3)) = NaN;        % no thrust in the separation
+
+new_figure('Pitch', [760 400]);
+plot([endo.t; t0_exo + t_b1], [pitch_end; pitch_exo'], 'Color', blue, 'LineWidth', 1.8); hold on;
+xline(t_marks(1:2), '--', {'First stage burnout', 'End of the endo'}, 'Color', grey, 'FontSize', 8);
+xlim([0 340]); ylim([0 95]); grid on;
+xlabel('Time [s]'); ylabel('Pitch of the thrust [deg]');
+exportgraphics(gcf, fullfile(fig_dir, 'pitch.png'), 'Resolution', 300);
+
+% Dynamic pressure of the endo.
+new_figure('Dynamic pressure', [760 400]);
+plot(endo.t, endo.q/1e3, 'Color', blue, 'LineWidth', 1.8); hold on;
+plot(endo.t(i_q), q_max/1e3, 'o', 'MarkerSize', 7, 'MarkerFaceColor', blue, 'MarkerEdgeColor', 'w');
+yline(q_limit/1e3, '--', sprintf('Limit: %.1f kPa', q_limit/1e3), 'Color', red, 'LineWidth', 1.5);
+text(endo.t(i_q) + 14, q_max/1e3 - 2, sprintf('Maximum at %.0f s, %.1f km', endo.t(i_q), endo.h(i_q)/1e3));
+xlim([0 endo.t(end)]); ylim([0 55]); grid on;
+xlabel('Time [s]'); ylabel('Dynamic pressure [kPa]');
+exportgraphics(gcf, fullfile(fig_dir, 'dynamic_pressure.png'), 'Resolution', 300);
+
+% Altitude and relative velocity, with the velocity that gives the limit of q.
+h_lim = linspace(0, 40e3, 200);                      % [m]
+[~, ~, ~, rho_lim] = atmosisa(R_earth*h_lim./(R_earth + h_lim));
+v_lim = sqrt(2*q_limit./rho_lim);                    % [m/s]
+
+new_figure('Altitude and velocity', [760 480]);
+n_sep = endo.last(3);
+h1 = plot(endo.vrel(1:n_sep), endo.h(1:n_sep)/1e3, 'Color', blue, 'LineWidth', 1.8); hold on;
+h2 = plot(v_lim, h_lim/1e3, '--', 'Color', red, 'LineWidth', 1.5);
+h3 = plot(endo.vrel(i_q), endo.h(i_q)/1e3, 'o', 'MarkerSize', 7, 'MarkerFaceColor', blue, 'MarkerEdgeColor', 'w');
+text(2300, 12, sprintf('q > %.1f kPa', q_limit/1e3), 'Color', red);
+xlim([0 4000]); ylim([0 70]); grid on;
+xlabel('Relative velocity [m/s]'); ylabel('Altitude [km]');
+legend([h1 h2 h3], {'Trajectory until the separation', 'Limit of dynamic pressure', 'Maximum dynamic pressure'}, 'Location', 'northwest');
+exportgraphics(gcf, fullfile(fig_dir, 'altitude_vs_velocity.png'), 'Resolution', 300);
+
+%% 10. MAP OF THE VERTICAL ASCENT AND THE KICK
+% Propellant left for each pair of values, each one with its best exo. It
+% takes around 5 minutes, set to false to skip it.
+plot_map = false;
+
+if plot_map
+    t_vr_map = 8:0.5:12;                                % [s]
+    n_chi    = 15;                                      % kicks for each vertical ascent
+    chi_map  = nan(numel(t_vr_map), n_chi);             % [deg]
+    left_map = chi_map;                                 % propellant left [kg]
+    q_map    = chi_map;                                 % maximum dynamic pressure [kPa]
+
+    for i = 1:numel(t_vr_map)
+        % Largest kick that gets to 86 km, by bisection. The map ends there.
+        chi_ok   = 1.4;
+        chi_fall = 4;
+        while chi_fall - chi_ok > 1e-3
+            chi_mid  = (chi_ok + chi_fall)/2;
+            endo_map = endoSim([t_vr_map(i); chi_mid]);
+            if endo_map.reached
+                chi_ok = chi_mid;
+            else
+                chi_fall = chi_mid;
+            end
+        end
+        chi_map(i, :) = linspace(1.4, chi_ok, n_chi);
+
+        for j = 1:n_chi
+            endo_map = endoSim([t_vr_map(i); chi_map(i, j)]);
+            q_map(i, j) = max(endo_map.q)/1e3;
+
+            % without the penalty, to also see what is over the limit
+            t_burn = endoObjFun([t_vr_map(i); chi_map(i, j)], endoSim, t_max(2), Inf);
+            if t_burn < 2*t_max(2)
+                left_map(i, j) = mdot2*(t_max(2) - t_burn);
+            end
+        end
+    end
+
+    new_figure('Map of the endo', [760 480]);
+    contourf(chi_map, repmat(t_vr_map', 1, n_chi), left_map, 0:50:600, 'LineColor', 'w'); hold on;
+    clim([0 600]);
+    colormap(interp1([0 1], [0.93 0.96 1; blue], linspace(0, 1, 64)));
+    cb = colorbar; cb.Label.String = 'Propellant left [kg]';
+
+    % Kick that gives the maximum pressure allowed for each vertical ascent.
+    chi_limit = nan(size(t_vr_map));                    % [deg]
+    for i = 1:numel(t_vr_map)
+        chi_limit(i) = interp1(q_map(i, :), chi_map(i, :), q_limit/1e3);
+    end
+    hq = plot(chi_limit, t_vr_map, 'Color', red, 'LineWidth', 2);
+    ho = plot(Yopt(2), Yopt(1), 'p', 'MarkerSize', 15, 'MarkerFaceColor', [1 0.75 0], 'MarkerEdgeColor', 'k');
+    text(3.05, 9.3, 'Falls back before 86 km', 'HorizontalAlignment', 'center');
+    text(1.43, 11.7, {'Not enough', 'propellant'});
+    xlabel('Kick angle [deg]'); ylabel('Vertical ascent [s]');
+    legend([hq ho], {sprintf('Maximum q = %.1f kPa', q_limit/1e3), 'Optimum'}, 'Location', 'southoutside', 'Orientation', 'horizontal');
+    grid on; box on;
+    exportgraphics(gcf, fullfile(fig_dir, 'endo_map.png'), 'Resolution', 300);
+end
+
+%% FUNCTIONS
+function new_figure(name, siz)
+    f = figure('Name', name, 'Position', [100 100 siz]);
+    theme(f, 'light');
+end
